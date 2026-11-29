@@ -226,6 +226,8 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:60
 .cob .cobi{align-items:center}.cob .cobi>.grow{min-width:0}.cob .cobi>.grow>b{display:block;font-size:14.5px;line-height:1.3}
 .cobsub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cacts{display:flex;gap:6px;align-items:center;flex:none}.cacts .btn.sm{padding:6px 12px}
+.mrow{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;gap:8px}
+.cal button.d{border:0;font:inherit;cursor:pointer;padding:0}
 .cobvi{border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 11px;cursor:pointer}
 .coblista{display:flex;flex-direction:column;margin-top:6px}
 .cobrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px dashed var(--line)}.cobrow:first-child{border-top:0}
@@ -1070,7 +1072,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-24.4';
+const VERSAO='2026-11-29.1';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -2092,16 +2094,16 @@ function sCiclo(){
   if(ci) out+=`<div class="row between wrap"><div><div class="eyebrow">Hoje</div><span class="bigstat">Dia ${ci.diaCiclo}</span></div><div style="text-align:right"><div class="eyebrow">Próxima (estimativa)</div><b>${fmtD(ci.prox)}</b></div></div>
     <p class="muted small">Ciclo médio de ${ci.media} dias${ci.estimada?' (padrão, até ter 3 registros)':''}. Com a injeção o sangramento pode mudar, ficar irregular ou parar; a previsão é só um palpite com base no que você registrou.</p>`;
   else out+=`<h2>Registre quando a menstruação vier</h2><p class="muted small">Só o dia que começou e, se quiser, o dia que terminou.</p>`;
-  out+=aberto?`<div class="row wrap"><span class="grow">Menstruação desde ${fmtD(aberto.inicio)}</span><button class="btn pri" data-a="fimMenst">Terminou hoje</button></div>`:`<div class="row wrap"><button class="btn pri" data-a="iniMenst">Começou hoje</button><button class="btn" data-a="iniMenstData">Outra data</button></div>`;
+  out+=aberto?`<div class="row wrap"><span class="grow">Menstruação desde ${fmtD(aberto.inicio)}</span><button class="btn pri" data-a="fimMenst">Terminou hoje</button><button class="btn" data-a="menstEdit" data-d="${aberto.inicio}">Outro dia</button></div>`:`<div class="row wrap"><button class="btn pri" data-a="iniMenst">Começou hoje</button><button class="btn" data-a="iniMenstData">Outra data</button></div>`;
   out+=`</section>`;
   const [y,mm]=m.split('-').map(Number); const first=new Date(y,mm-1,1).getDay(); const n=daysInMonth(m);
   const fl=new Set(),pr=new Set(); for(const r of regs){ const fim=r.fim||(r===aberto?t:addDays(r.inicio,(ci?.dur||5)-1)); for(let d=r.inicio;d<=fim;d=addDays(d,1)) fl.add(d); }
   if(ci){ for(let k=0;k<3;k++){ const ini=addDays(ci.last.inicio,ci.media*(k+1)); for(let i=0;i<ci.dur;i++) pr.add(addDays(ini,i)); } }
   const inj=new Set(S.saude.injecao.historico);
   out+=`<section class="card"><div class="row between"><button class="iconbtn" data-a="cicloMes" data-n="-1" aria-label="Mês anterior">${svg('l')}</button><h3>${cap(fmtM(m))}</h3><button class="iconbtn" data-a="cicloMes" data-n="1" aria-label="Próximo mês">${svg('r')}</button></div>
-  <div class="cal">${['D','S','T','Q','Q','S','S'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div class="d x"></div>'.repeat(first)}${[...Array(n)].map((_,i)=>{const d=m+'-'+pad(i+1);return `<div class="d ${fl.has(d)?'f':pr.has(d)?'p':''} ${inj.has(d)?'inj':''} ${d===t?'t':''}">${i+1}</div>`}).join('')}</div>
+  <div class="cal">${['D','S','T','Q','Q','S','S'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div class="d x"></div>'.repeat(first)}${[...Array(n)].map((_,i)=>{const d=m+'-'+pad(i+1);const rg=fl.has(d)?regs.find(r=>d>=r.inicio&&d<=(r.fim||(r===aberto?t:addDays(r.inicio,(ci?.dur||5)-1)))):null; return rg?`<button class="d f ${inj.has(d)?'inj':''} ${d===t?'t':''}" data-a="menstEdit" data-d="${rg.inicio}" aria-label="Editar menstruação de ${fmtD(rg.inicio)}">${i+1}</button>`:`<div class="d ${pr.has(d)?'p':''} ${inj.has(d)?'inj':''} ${d===t?'t':''}">${i+1}</div>`}).join('')}</div>
   <div class="row wrap small muted"><span class="row" style="gap:5px"><span class="dot" style="background:var(--accent)"></span>menstruação</span><span class="row" style="gap:5px"><span class="dot" style="background:var(--accent-soft);outline:1px solid var(--accent)"></span>previsão</span><span class="row" style="gap:5px"><span class="dot" style="outline:2px solid var(--c1)"></span>injeção</span></div></section>`;
-  if(regs.length) out+=`<section class="card"><h2>Registros</h2>${[...regs].sort((a,b)=>a.inicio<b.inicio?1:-1).slice(0,8).map(r=>`<div class="lrow small"><span class="grow">${fmtD(r.inicio)}${r.fim?' a '+fmtD(r.fim):' (em andamento)'}</span><button class="iconbtn" data-a="delMenst" data-d="${r.inicio}" aria-label="Apagar">${svg('trash')}</button></div>`).join('')}</section>`;
+  if(regs.length) out+=`<section class="card"><div class="row between"><h2>Registros</h2><button class="btn ghost sm" data-a="iniMenstData">${svg('plus')}Registrar outra</button></div>${[...regs].sort((a,b)=>a.inicio<b.inicio?1:-1).slice(0,UI.menstTodos?999:8).map(r=>`<button class="lrow small mrow" data-a="menstEdit" data-d="${r.inicio}"><span class="grow">${fmtD(r.inicio)}${r.fim?' a '+fmtD(r.fim):' (em andamento)'}${r.fim?`<span class="muted"> · ${diffDays(r.inicio,r.fim)+1} dias</span>`:''}</span><span class="muted" aria-hidden="true">Editar ›</span></button>`).join('')}${regs.length>8&&!UI.menstTodos?`<button class="linkbtn" data-a="menstTodos">Ver todos (${regs.length})</button>`:''}<p class="tiny muted" style="margin:6px 0 0">Toque num registro, ou num dia rosa do calendário, pra mudar as datas.</p></section>`;
   return out;
 }
 const SQ=['Péssima','Ruim','Ok','Boa','Ótima'];
@@ -3119,7 +3121,9 @@ const ACT={
  iniMenst:()=>{S.saude.ciclo.registros.push({inicio:TODAY()});save('saude');render()},
  iniMenstData:()=>openSheet(`${sheetHead('Quando começou?')}<form data-f="menst" class="stack"><div class="fgrid"><label class="f">Começou<input type="date" name="inicio" id="mIni" required></label><label class="f">Terminou (se já terminou)<input type="date" name="fim" id="mFim"></label></div><button class="btn pri">Salvar</button></form>`),
  fimMenst:()=>{const r=S.saude.ciclo.registros.find(x=>!x.fim);if(r)r.fim=TODAY();save('saude');render()},
- delMenst:d=>{S.saude.ciclo.registros=S.saude.ciclo.registros.filter(r=>r.inicio!==d.d);save('saude');render()},
+ delMenst:d=>{const old=S.saude.ciclo.registros.find(r=>r.inicio===d.d);S.saude.ciclo.registros=S.saude.ciclo.registros.filter(r=>r.inicio!==d.d);save('saude');closeSheet();render();if(old)toast('Registro apagado',()=>{S.saude.ciclo.registros.push(old);save('saude');render()})},
+ menstTodos:()=>{UI.menstTodos=true;render()},
+ menstEdit:d=>{const r=S.saude.ciclo.registros.find(x=>x.inicio===d.d);if(!r)return;openSheet(`${sheetHead('Editar menstruação',r.fim?`${fmtD(r.inicio)} a ${fmtD(r.fim)}`:'Em andamento')}<form data-f="menstEd" data-d="${r.inicio}" class="stack"><div class="fgrid"><label class="f">Começou<input type="date" name="inicio" id="meIni" value="${r.inicio}" max="${TODAY()}" required></label><label class="f">Terminou<input type="date" name="fim" id="meFim" value="${r.fim||''}" max="${TODAY()}"></label></div><p class="tiny muted" style="margin:0">Deixe "Terminou" vazio se ainda não acabou.</p><div class="row between"><button class="btn pri">Salvar</button><button type="button" class="btn danger ghost" data-a="delMenst" data-d="${r.inicio}">Apagar</button></div></form>`,{meio:1})},
  cicloMes:d=>{UI.ciclomes=addMonth(UI.ciclomes,+d.n);render()},
  lancarMenu:()=>openSheet(lancarHtml()),
  extrato:()=>openSheet(extratoHtml()),
@@ -3379,7 +3383,10 @@ const FORMS={
  meta:(o,f)=>{const id=f.dataset.id;const b={titulo:String(o.titulo).trim(),motivo:o.motivo||'',prazo:o.prazo||''};if(id)Object.assign(S.metas.items.find(g=>g.id===id),b);else S.metas.items.push({id:uid(),...b,etapas:[]});save('metas');closeSheet();render()},
  etapa:(o,f)=>{const t=String(o.t||'').trim();if(!t)return;S.metas.items.find(g=>g.id===f.dataset.g).etapas.push({id:uid(),t,ok:false});save('metas');render();setTimeout(()=>{const i=$('#et-'+f.dataset.g);if(i)i.focus()},30)},
  inj:o=>{const j=S.saude.injecao;j.intervalo=+o.intervalo||30;j.tol=+o.tol||0;j.nome=o.nome||'';j.hora=o.hora||'';if(o.ultima)registraInj(o.ultima);save('saude');render();toast('Salvo')},
- menst:o=>{S.saude.ciclo.registros.push({inicio:o.inicio,...(o.fim?{fim:o.fim}:{})});save('saude');closeSheet();render()},
+ menstEd:(o,f)=>{const r=S.saude.ciclo.registros.find(x=>x.inicio===f.dataset.d);if(!r||!o.inicio)return;if(o.fim&&o.fim<o.inicio){toast('O fim não pode ser antes do começo');return;}
+   if(o.inicio!==r.inicio&&S.saude.ciclo.registros.some(x=>x!==r&&x.inicio===o.inicio)){toast('Já tem um registro começando nesse dia');return;}
+   r.inicio=o.inicio;if(o.fim)r.fim=o.fim;else delete r.fim;save('saude');closeSheet();render();toast('Datas atualizadas 🌸')},
+ menst:o=>{if(o.fim&&o.fim<o.inicio){toast('O fim não pode ser antes do começo');return;}if(S.saude.ciclo.registros.some(x=>x.inicio===o.inicio)){toast('Já tem um registro começando nesse dia');return;}S.saude.ciclo.registros.push({inicio:o.inicio,...(o.fim?{fim:o.fim}:{})});save('saude');closeSheet();render()},
  sono:o=>{const d=o.data||TODAY();S.saude.sono=S.saude.sono.filter(s=>s.data!==d);S.saude.sono.push({data:d,deitou:o.deitou,acordou:o.acordou,q:+o.q||3});S.saude.sono.sort((a,b)=>a.data<b.data?-1:1);if(S.saude.sono.length>400)S.saude.sono=S.saude.sono.slice(-400);save('saude');render();toast('Noite registrada')},
  mat:(o,f)=>{const id=f.dataset.id;const b={nome:String(o.nome).trim(),metaDia:+o.metaDia||0,dias:[...f.querySelectorAll('input[name=dias]:checked')].map(x=>+x.value),periodo:['manha','tarde','noite'].includes(o.periodo)?o.periodo:''};if(id)Object.assign(S.estudos.materias.find(x=>x.id===id),b);else S.estudos.materias.push({id:uid(),...b,sessoes:[]});save('estudos');closeSheet();render()},
  sessao:(o,f)=>{const min=+o.min||0;if(!min)return;const x=S.estudos.materias.find(y=>y.id===f.dataset.id);x.sessoes=x.sessoes||[];x.sessoes.push({data:f.dataset.d||TODAY(),min});save('estudos');closeSheet();render();toast(`${min} min registrados`)},
