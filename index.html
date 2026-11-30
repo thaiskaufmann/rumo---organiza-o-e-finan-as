@@ -228,6 +228,13 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:60
 .cacts{display:flex;gap:6px;align-items:center;flex:none}.cacts .btn.sm{padding:6px 12px}
 .mrow{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;gap:8px}
 .cal button.d{border:0;font:inherit;cursor:pointer;padding:0}
+.dragw{display:flex;align-items:center;gap:2px;margin-left:-8px}.dragw>.item{flex:1;min-width:0}
+.dragh{flex:none;width:26px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;padding:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;opacity:.45}
+.dragh i{display:block;width:12px;height:2px;border-radius:2px;background:var(--ink)}
+.dragh:active{opacity:.9}
+.dragw.arrasta{pointer-events:none;filter:drop-shadow(0 10px 24px rgba(0,0,0,.22));transform:scale(1.02);opacity:.97}
+.dragw.arrasta .dragh{opacity:1}
+.dragph{border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,transparent);margin:4px 0 4px 18px}
 .cobvi{border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 11px;cursor:pointer}
 .coblista{display:flex;flex-direction:column;margin-top:6px}
 .cobrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px dashed var(--line)}.cobrow:first-child{border-top:0}
@@ -1072,7 +1079,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-29.1';
+const VERSAO='2026-11-29.2';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -1394,8 +1401,10 @@ function vHoje(){
   const groups={manha:[],tarde:[],noite:[],livre:[]};
   its.forEach(i=>groups[i.periodo&&groups[i.periodo]?i.periodo:periodoDe(i.hora)].push(i));
   let any=false; meio+=`<section class="stack">${d===t?tempoLivre(its,t):''}`;
+  const ORD=S.tarefas.ordem||{}, ordN=id=>ORD[id]==null?null:+ORD[id];
   for(const [p,l] of PER){ const g=groups[p]; if(!g.length) continue; any=true;
-    meio+=`<div class="period"><h3>${l}<small>${g.filter(x=>isDone(x,d)).length}/${g.length}</small></h3>${g.map(x=>itemHtml(x,d)).join('')}</div>`; }
+    g.sort((a,b)=>{ const oa=ordN(a.id), ob=ordN(b.id); if(oa!=null&&ob!=null) return oa-ob; if(oa!=null) return -1; if(ob!=null) return 1; return 0; });
+    meio+=`<div class="period" data-p="${p}"><h3>${l}<small>${g.filter(x=>isDone(x,d)).length}/${g.length}</small></h3>${g.map(x=>`<div class="dragw" data-oid="${esc(x.id)}" data-p="${p}" data-fixo="${x.virt||x.hora?1:0}"><button class="dragh" aria-label="Segure e arraste pra mudar a ordem" tabindex="-1"><i></i><i></i><i></i></button>${itemHtml(x,d)}</div>`).join('')}</div>`; }
   if(!any) meio+=`<div class="card flat"><b>Nada marcado pra ${d===t?'hoje':'esse dia'}.</b><span class="muted small">Toque no + pra adicionar uma tarefa, um hábito que se repete ou um compromisso.</span></div>`;
   meio+=`</section>`;
   return out+`<div class="hgrid"><div class="hmain">${meio}</div><aside class="hside">${lado}</aside></div>`;
@@ -2503,6 +2512,31 @@ function lvFim(b){ const y=lvAno(), meta=+(S.livros.meta||{})[y]||0, n=lvLidosAn
   festa({nivel:'grande',emoji:'📚',tit:'Livro terminado!',sub:`${b.titulo}`+(meta?` · ${n} de ${meta} na sua meta de ${y}`:''),barra:meta?Math.min(100,n/meta*100):null});
   setTimeout(()=>openSheet(`${sheetHead('E aí, o que achou?',esc(b.titulo))}<div class="stack">${lvEstrelas(+b.nota||0,b.id)}<form data-f="lvResenha" data-id="${b.id}" class="stack"><textarea name="resenha" id="lvR" rows="4" placeholder="Uma frase, o que ficou, pra quem você indicaria…">${esc(b.resenha||'')}</textarea><button class="btn pri">Guardar na estante</button></form></div>`),1600); }
 function lerDepois(id,dia){ if(UI.lvSemPerg||dia!==TODAY()||String(id).includes(':')) return; const i=getT(id); const b=lvDoItem(i); if(!b) return; setTimeout(()=>{ if($('#sheet').hidden) openSheet(lvLerHtml(b,'Leitura feita ✅'),{meio:1}); },650); }
+
+/* ================= arrastar pra reordenar (Hoje) ================= */
+function dragIni(e){ const hd=e.target.closest('.dragh'); if(!hd||UI.drag) return; e.preventDefault();
+  const w=hd.closest('.dragw'), r=w.getBoundingClientRect();
+  const ph=document.createElement('div'); ph.className='dragph'; ph.style.height=r.height+'px'; w.after(ph);
+  Object.assign(w.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',zIndex:60}); w.classList.add('arrasta');
+  UI.drag={w,ph,y0:e.clientY,top:r.top,p:w.dataset.p,fixo:w.dataset.fixo==='1',y:e.clientY};
+  try{ hd.setPointerCapture(e.pointerId) }catch(_){}
+  try{ navigator.vibrate&&navigator.vibrate(12) }catch(_){}
+  const loop=()=>{ const D=UI.drag; if(!D) return; const y=D.y; let v=0; if(y<90) v=-Math.ceil((90-y)/8); else if(y>innerHeight-150) v=Math.ceil((y-(innerHeight-150))/8); if(v){ scrollBy(0,v); D.top-=v; dragPos(); } D.raf=requestAnimationFrame(loop); }; UI.drag.raf=requestAnimationFrame(loop); }
+function dragPos(){ const D=UI.drag; if(!D) return; const y=D.y; D.w.style.top=(D.top+(y-D.y0))+'px';
+  const cs=[...document.querySelectorAll('#view .dragw')].filter(x=>x!==D.w&&(!D.fixo||x.dataset.p===D.p));
+  if(!cs.length) return; let alvo=null, depois=false;
+  for(let k=0;k<cs.length;k++){ const c=cs[k], r=c.getBoundingClientRect(); if(y<r.top+r.height/2){ const pv=cs[k-1]; if(pv&&pv.dataset.p!==c.dataset.p){ const rp=pv.getBoundingClientRect(); if(y<(rp.bottom+r.top)/2){ alvo=pv; depois=true; break; } } alvo=c; break; } }
+  if(!alvo){ alvo=cs[cs.length-1]; depois=true; }
+  if(depois){ if(alvo.nextElementSibling!==D.ph) alvo.after(D.ph); } else if(alvo.previousElementSibling!==D.ph) alvo.before(D.ph); }
+function dragMove(e){ const D=UI.drag; if(!D) return; e.preventDefault(); D.y=e.clientY; dragPos(); }
+function dragFim(){ const D=UI.drag; if(!D) return; cancelAnimationFrame(D.raf); UI.drag=null;
+  const per=D.ph.closest('.period'), np=per?per.dataset.p:D.p; D.ph.replaceWith(D.w); D.w.removeAttribute('style'); D.w.classList.remove('arrasta');
+  const ids=[...per.querySelectorAll('.dragw')].map(x=>x.dataset.oid); S.tarefas.ordem=S.tarefas.ordem||{}; ids.forEach((id,k)=>S.tarefas.ordem[id]=k);
+  if(np!==D.p&&!D.fixo){ const it=getT(D.w.dataset.oid); if(it) it.periodo=np==='livre'?'':np; }
+  save('tarefas'); render(); }
+document.addEventListener('pointerdown',dragIni,{passive:false});
+document.addEventListener('pointermove',dragMove,{passive:false});
+document.addEventListener('pointerup',dragFim); document.addEventListener('pointercancel',dragFim);
 
 /* ================= comemorações (som + confete) ================= */
 const FESTA={ac:null};
