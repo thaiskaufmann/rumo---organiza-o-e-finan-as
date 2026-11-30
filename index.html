@@ -1092,7 +1092,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-30.5';
+const VERSAO='2026-11-30.6';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -2423,7 +2423,20 @@ function lvOndeTxt(b){ if(b.modo==='pct') return `${Math.round(lvPct(b))}%`+(lvP
 const lvUlt=b=>{ const s=(b.sessoes||[]); return s.length?s[s.length-1].data:(b.inicio||''); };
 function lvAtual(){ const L=S.livros.items.filter(b=>b.status==='lendo'); return L.sort((a,b)=>lvUlt(a)<lvUlt(b)?1:-1)[0]||null; }
 const lvVinc=i=>i.livro!==undefined&&i.livro!==''?i.livro:(LV_RX.test(i.titulo||'')?'*':'-');
-function lvDoItem(i){ if(!i||i.tipo==='compromisso') return null; const v=lvVinc(i); if(v==='-') return null; if(v==='*') return lvAtual(); return S.livros.items.find(b=>b.id===v)||null; }
+const LV_STOP=new Set(['de','da','do','das','dos','e','a','o','as','os','um','uma','no','na','em','ler','leitura','livro','lendo']);
+function lvPorTitulo(t){ const T=new Set(norm(t).split(' ').map(w=>w.replace(/s$/,''))); let best=null,bs=0;
+  for(const b of S.livros.items){ if(b.status==='lido') continue; const W=norm(b.titulo).split(' ').filter(w=>w.length>1&&!LV_STOP.has(w)).map(w=>w.replace(/s$/,'')); if(!W.length) continue; const n=W.filter(w=>T.has(w)).length, sc=n/W.length; if(sc>=0.6&&sc>bs){ best=b; bs=sc; } }
+  return best; }
+// livro de cada item de leitura: primeiro o escolhido, depois o nome do item; "o que eu estiver lendo" fica com um livro que nenhum outro item já pegou
+function lvDoItem(i){ if(!i||i.tipo==='compromisso') return null; const v=lvVinc(i); if(v==='-') return null;
+  if(v!=='*') return S.livros.items.find(b=>b.id===v)||null;
+  const pt=lvPorTitulo(i.titulo); if(pt) return pt;
+  const outros=new Set(); for(const x of S.tarefas.items){ if(x.id===i.id||x.tipo==='compromisso') continue; const vx=lvVinc(x); if(vx==='-') continue; if(vx!=='*'){ outros.add(vx); continue; } const px=lvPorTitulo(x.titulo); if(px) outros.add(px.id); }
+  const L=S.livros.items.filter(b=>b.status==='lendo'&&!outros.has(b.id)).sort((a,b)=>lvUlt(a)<lvUlt(b)?1:-1);
+  const iguais=S.tarefas.items.filter(x=>x.tipo!=='compromisso'&&lvVinc(x)==='*'&&!lvPorTitulo(x.titulo)).map(x=>x.id), k=Math.max(0,iguais.indexOf(i.id));
+  if(L.length) return L[k%L.length];
+  const lendo=S.livros.items.filter(b=>b.status==='lendo').sort((a,b)=>lvUlt(a)<lvUlt(b)?1:-1);
+  return lendo.length?lendo[k%lendo.length]:null; }
 const lvAno=()=>TODAY().slice(0,4);
 const lvLidosAno=y=>S.livros.items.filter(b=>b.status==='lido'&&String(b.fim||'').startsWith(y));
 const lvPagsAno=y=>S.livros.items.reduce((a,b)=>a+(b.sessoes||[]).filter(s=>String(s.data).startsWith(y)).reduce((x,s)=>x+(+s.pags||0),0),0);
