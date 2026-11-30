@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rumo</title>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F6F2F4" media="(prefers-color-scheme: light)">
@@ -49,7 +49,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 img{max-width:100%}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation;overflow-x:clip}
+body{overflow-x:clip;max-width:100vw;touch-action:manipulation}
+/* iPhone: campos com 16px pra o Safari não dar zoom quando você toca neles */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
 html,body{height:100%}
 body{margin:0;padding-top:env(safe-area-inset-top,0px);background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
@@ -1079,7 +1082,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-29.2';
+const VERSAO='2026-11-30.1';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -2534,6 +2537,9 @@ function dragFim(){ const D=UI.drag; if(!D) return; cancelAnimationFrame(D.raf);
   const ids=[...per.querySelectorAll('.dragw')].map(x=>x.dataset.oid); S.tarefas.ordem=S.tarefas.ordem||{}; ids.forEach((id,k)=>S.tarefas.ordem[id]=k);
   if(np!==D.p&&!D.fixo){ const it=getT(D.w.dataset.oid); if(it) it.periodo=np==='livre'?'':np; }
   save('tarefas'); render(); }
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{ if(e.touches&&e.touches.length>1) e.preventDefault(); },{passive:false});
+window.addEventListener('focusout',()=>{ setTimeout(()=>{ if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) window.scrollTo({left:0,top:window.scrollY}); },60); });
 document.addEventListener('pointerdown',dragIni,{passive:false});
 document.addEventListener('pointermove',dragMove,{passive:false});
 document.addEventListener('pointerup',dragFim); document.addEventListener('pointercancel',dragFim);
