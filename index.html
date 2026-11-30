@@ -1092,7 +1092,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-30.4';
+const VERSAO='2026-11-30.5';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -1210,7 +1210,7 @@ const PRIO={alta:['!!!','Alta',3],media:['!!','Média',2],baixa:['!','Baixa',1]}
 const prioN=i=>(PRIO[i.prioridade]||[,,0])[2];
 const prioTag=i=>PRIO[i.prioridade]?`<span class="prio p-${i.prioridade}" title="Prioridade ${PRIO[i.prioridade][1].toLowerCase()}" aria-label="Prioridade ${PRIO[i.prioridade][1].toLowerCase()}">${PRIO[i.prioridade][0]}</span>`:'';
 const comAjuste=(i,d)=>{ const o=i.ovr&&i.ovr[d]; return o?{...i,...o,_ajuste:true}:i; };
-const itensDoDia=d=>{ const l=S.tarefas.items.filter(i=>ocorre(i,d)).map(i=>comAjuste(i,d)); const ij=injItem(d); if(ij) l.push(ij); l.push(...casaItens(d)); l.push(...estItens(d)); return l.sort((a,b)=>{ const ha=a.hora||'99', hb=b.hora||'99'; if(ha!==hb) return ha<hb?-1:1; return prioN(b)-prioN(a); }); };
+const itensDoDia=d=>{ const l=S.tarefas.items.filter(i=>ocorre(i,d)).map(i=>comAjuste(i,d)); const ij=injItem(d); if(ij) l.push(ij); l.push(...casaItens(d)); l.push(...estItens(d)); const pv=(S.tarefas.perV||{})[d]; if(pv) for(let k=0;k<l.length;k++){ const i=l[k]; if(i.virt&&pv[i.id]) l[k]={...i,periodo:pv[i.id]}; } return l.sort((a,b)=>{ const ha=a.hora||'99', hb=b.hora||'99'; if(ha!==hb) return ha<hb?-1:1; return prioN(b)-prioN(a); }); };
 const isDone=(i,d)=>isRep(i)?(i.feitos?.[d]===true||i.feitos?.[d]==='minimo'):!!i.feito;
 const isMin=(i,d)=>isRep(i)&&i.feitos?.[d]==='minimo';
 const obsDe=(i,d)=>isRep(i)?((i.obsDia||{})[d]||''):(i.obs||'');
@@ -1419,7 +1419,7 @@ function vHoje(){
   const ORDD=(S.tarefas.ordemDia||{})[d], ORD=S.tarefas.ordem||{}, ordN=id=>ORDD?(ORDD[id]==null?null:+ORDD[id]):(ORD[id]==null?null:+ORD[id]);
   for(const [p,l] of PER){ const g=groups[p]; if(!g.length) continue; any=true;
     g.sort((a,b)=>{ const oa=ordN(a.id), ob=ordN(b.id); if(oa!=null&&ob!=null) return oa-ob; if(oa!=null) return -1; if(ob!=null) return 1; return 0; });
-    meio+=`<div class="period" data-p="${p}"><h3>${l}<small>${g.filter(x=>isDone(x,d)).length}/${g.length}</small></h3>${g.map(x=>`<div class="dragw" data-oid="${esc(x.id)}" data-p="${p}" data-fixo="${x.virt||x.hora?1:0}"><button class="dragh" aria-label="Segure e arraste pra mudar a ordem" tabindex="-1"><i></i><i></i><i></i></button>${itemHtml(x,d)}</div>`).join('')}</div>`; }
+    meio+=`<div class="period" data-p="${p}"><h3>${l}<small>${g.filter(x=>isDone(x,d)).length}/${g.length}</small></h3>${g.map(x=>`<div class="dragw" data-oid="${esc(x.id)}" data-p="${p}" data-fixo="0"><button class="dragh" aria-label="Segure e arraste pra mudar a ordem" tabindex="-1"><i></i><i></i><i></i></button>${itemHtml(x,d)}</div>`).join('')}</div>`; }
   if(!any) meio+=`<div class="card flat"><b>Nada marcado pra ${d===t?'hoje':'esse dia'}.</b><span class="muted small">Toque no + pra adicionar uma tarefa, um hábito que se repete ou um compromisso.</span></div>`;
   meio+=`</section>`;
   return out+`<div class="hgrid"><div class="hmain">${meio}</div><aside class="hside">${lado}</aside></div>`;
@@ -2551,7 +2551,10 @@ function dragFim(){ const D=UI.drag; if(!D) return; cancelAnimationFrame(D.raf);
   const od=S.tarefas.ordemDia[dia]=S.tarefas.ordemDia[dia]||{};
   if(!Object.keys(od).length){ const G=S.tarefas.ordem||{}; document.querySelectorAll('#view .dragw').forEach(x=>{ if(G[x.dataset.oid]!=null) od[x.dataset.oid]=+G[x.dataset.oid]; }); }
   [...per.querySelectorAll('.dragw')].forEach((x,k)=>od[x.dataset.oid]=k);
-  if(np!==D.p&&!D.fixo){ const it=getT(D.w.dataset.oid); if(it){ const p2=np==='livre'?'':np; if(isRep(it)){ it.ovr=it.ovr||{}; it.ovr[dia]={...(it.ovr[dia]||{}),periodo:p2,hora:''}; } else it.periodo=p2; } }
+  if(np!==D.p){ const oid=D.w.dataset.oid, it=getT(oid);
+    if(!it){ S.tarefas.perV=S.tarefas.perV||{}; for(const k of Object.keys(S.tarefas.perV)) if(k<addDays(TODAY(),-7)) delete S.tarefas.perV[k]; (S.tarefas.perV[dia]=S.tarefas.perV[dia]||{})[oid]=np; }
+    else if(isRep(it)){ it.ovr=it.ovr||{}; it.ovr[dia]={...(it.ovr[dia]||{}),periodo:np}; }
+    else it.periodo=np==='livre'?(it.hora?'livre':''):np; }
   save('tarefas'); render(); }
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{ if(e.touches&&e.touches.length>1) e.preventDefault(); },{passive:false});
