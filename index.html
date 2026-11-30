@@ -239,6 +239,13 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:60
 .dragw.arrasta .dragh{opacity:1}
 .dragph{border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,transparent);margin:4px 0 4px 18px}
 .ajnota{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.rprow{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.rpopen{display:flex;align-items:center;gap:10px;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:0;cursor:pointer;width:100%}.rpopen .grow{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rpbar{height:6px;border-radius:9px;background:var(--sunk);overflow:hidden}.rpbar i{display:block;height:100%;border-radius:9px;background:var(--good)}.rpbar.warn i{background:var(--warn)}.rpbar.bad i{background:var(--bad)}
+.rpacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rpinfo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rpinfo div{background:var(--sunk);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.rpinfo span{font-size:11.5px;color:var(--muted)}.rpinfo b{font-size:15px}
+.rpics span{font-size:20px;padding:6px 10px!important}
+.rpchk{flex-direction:row!important;align-items:center;gap:10px}.rpchk input{width:22px;height:22px;flex:none}
 .cobvi{border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 11px;cursor:pointer}
 .coblista{display:flex;flex-direction:column;margin-top:6px}
 .cobrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px dashed var(--line)}.cobrow:first-child{border-top:0}
@@ -844,7 +851,7 @@ details summary::-webkit-details-marker{display:none}
 .hside{order:-1;display:flex;flex-direction:column;gap:18px}
 .hmain{display:flex;flex-direction:column;gap:18px;min-width:0}
 .cgrid .cpan{display:none;flex-direction:column;gap:18px;min-width:0}
-.cgrid[data-tab=tarefas] .cpan[data-p=tarefas],.cgrid[data-tab=compras] .cpan[data-p=compras]{display:flex}
+.cgrid[data-tab=tarefas] .cpan[data-p=tarefas],.cgrid[data-tab=compras] .cpan[data-p=compras],.cgrid[data-tab=repor] .cpan[data-p=repor]{display:flex}
 .dgrid{display:flex;flex-direction:column;gap:18px;min-width:0}
 @media (min-width:1100px){
   #view,#view.wide{max-width:1240px}
@@ -985,7 +992,7 @@ const DEF={
  fin:{config:{renda:0,guardar:0,limite:90,cats:CATS0,regras:{},ignorarRep:[],extraDivida:0,metodo:'avalanche',ack:{}},recorrentes:[],compras:[],metas:[],reserva:{meses:6,guardado:0,foto:''},dividas:[],decisoes:{puladas:{},feitas:{}}},
  saude:{ciclo:{registros:[]},injecao:{intervalo:30,tol:3,ultima:'',historico:[],nome:'',hora:''},sono:[]},
  estudos:{materias:[]},
- casa:{compras:[],rotina:[],listas:[],precos:{}},
+ casa:{compras:[],rotina:[],listas:[],precos:{},repor:[]},
  mente:{dump:[],semanas:{}},
  foco:{sessoes:[]},
  livros:{items:[],meta:{}},
@@ -1083,7 +1090,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-30.2';
+const VERSAO='2026-11-30.3';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -1333,6 +1340,7 @@ function cobrancas(){
   for(const mm of [m,addMonth(m,1)]) for(const r of S.fin.recorrentes){ if(!recAtivo(r,mm)||(r.pagos||{})[mm]||!r.dia) continue; const venc=mm+'-'+pad(Math.min(+r.dia,daysInMonth(mm))); const f=diffDays(t,venc); if(f<=3&&(mm===m||f>=0)) out.push({k:'rec:'+r.id+':'+mm,n:f<0?'alta':'media',txt:f<0?`${r.nome} venceu dia ${fmtDs(venc)}`:f===0?`${r.nome} vence hoje`:`${r.nome} vence em ${f} ${plural(f,'dia','dias')} (${fmtDs(venc)})`,sub:brl(r.valor),acts:[['pagarRec','Paguei','pri',{id:r.id,m:mm}]]}); }
   const dec=decisoes().filter(d=>d.tipo!=='conta'); if(dec.length) out.push({k:'dec',n:'media',txt:`${dec.length} ${plural(dec.length,'decisão','decisões')} de dinheiro pra hoje`,sub:dec.slice(0,2).map(d=>d.titulo).join(' · '),acts:[['goSub','Decidir','pri',{v:'dinheiro',s:'decidir'}]]});
   for(const g of S.metas.items){ if(!g.prazo) continue; const tot=(g.etapas||[]).length,ok=(g.etapas||[]).filter(e=>e.ok).length; const f3=diffDays(t,g.prazo); if(f3>=0&&f3<=14&&(!tot||ok<tot)) out.push({k:'meta:'+g.id,n:'media',txt:`“${g.titulo}” vence em ${f3} ${plural(f3,'dia','dias')}`,sub:tot?`${ok} de ${tot} etapas feitas`:'Ainda sem etapas',acts:[['go','Ver','',{v:'metas'}]]}); }
+  for(const r of (S.casa.repor||[])){ const i=repInfo(r); if(!i.alerta||i.naLista) continue; out.push({k:'rep:'+r.id+':'+r.ultima,n:i.falta<=0?'alta':'media',txt:i.falta<0?`${r.nome} acabou`:i.falta===0?`${r.nome} acaba hoje`:`${r.nome} acaba em ${i.falta} ${plural(i.falta,'dia','dias')}`,sub:'Compra antes de faltar'+(r.onde?` · ${/^https?:/.test(r.onde)?'tem link salvo':r.onde}`:''),acts:[['repLista','Pôr na lista','pri',{id:r.id}]]}); }
   const habR=[];
   for(const h of S.tarefas.items.filter(i=>i.tipo==='habito')){
     if(diffDays(h.data||h.inicio||t,t)<3) continue; let falt=0,x=addDays(t,-1);
@@ -2799,7 +2807,7 @@ function vCasa(){
   const rot=S.casa.rotina.map(r=>({r,f:rotF(r,t),adiada:!!(r.adiadoAte&&r.adiadoAte>t)}));
   const hoje=rot.filter(x=>x.f<=0), atras=rot.filter(x=>x.f<0), falta=L.filter(x=>!x.ok).length;
   let out=`<section><div class="eyebrow">Casa & compras</div><h1>Um cuidado de cada vez</h1></section>
-  <div class="segtabs mobonly"><button class="${tab==='tarefas'?'on':''}" data-a="casaTab" data-t="tarefas">Tarefas da casa${hoje.length?` <span class="pill acc">${hoje.length}</span>`:''}</button><button class="${tab==='compras'?'on':''}" data-a="casaTab" data-t="compras">Lista de compras${falta?` <span class="pill mut">${falta}</span>`:''}</button></div>`;
+  <div class="segtabs mobonly"><button class="${tab==='tarefas'?'on':''}" data-a="casaTab" data-t="tarefas">Tarefas da casa${hoje.length?` <span class="pill acc">${hoje.length}</span>`:''}</button><button class="${tab==='compras'?'on':''}" data-a="casaTab" data-t="compras">Lista${falta?` <span class="pill mut">${falta}</span>`:''}</button><button class="${tab==='repor'?'on':''}" data-a="casaTab" data-t="repor">Reposição${(()=>{const n=(S.casa.repor||[]).filter(r=>repInfo(r).alerta).length;return n?` <span class="pill acc">${n}</span>`:''})()}</button></div>`;
   let pT='',pC='';
   {
     const linha=({r,f,adiada})=>{ const st=adiada?['amanhã','mut']:f<0?[`atrasado ${-f} ${plural(-f,'dia','dias')}`,'bad']:f===0?['hoje','warn']:f===1?['amanhã','mut']:[`em ${f} dias`,'mut'];
@@ -2825,8 +2833,54 @@ function vCasa(){
       for(const s of SECOES){ const it=L.filter(x=>(x.secao||'Outros')===s); if(!it.length) continue; const ord=[...it.filter(x=>!x.ok),...it.filter(x=>x.ok)];
         pC+=`<section class="card" style="gap:4px"><div class="row between"><b>${SECAO_IC[s]} ${s}</b><span class="tiny muted">${it.filter(x=>!x.ok).length} ${plural(it.filter(x=>!x.ok).length,'item','itens')}</span></div>${ord.map(x=>`<div class="lrow" style="padding:6px 0"><button class="check ${x.ok?'on':''}" data-a="itemOk" data-id="${x.id}" aria-label="Pegou">${svg('check')}</button><button class="grow cnome" data-a="itemPreco" data-id="${x.id}" style="${x.ok?'text-decoration:line-through;color:var(--muted)':''}">${qtdDe(x)>1?`<b class="cqtd">${qtdDe(x)}×</b> `:''}${esc(x.item)}${qtdDe(x)>1&&unitDe(x)?`<span class="tiny muted" style="display:block;text-decoration:none">${qtdDe(x)} × ${brl(unitDe(x))}</span>`:''}</button><button class="cpreco ${+x.preco?'':'vazio'}" data-a="itemPreco" data-id="${x.id}" aria-label="Valor de ${esc(x.item)}">${+x.preco?(x.est?'~':'')+brl(x.preco):'+ R$'}</button><button class="iconbtn sm" data-a="itemDel" data-id="${x.id}" aria-label="Tirar da lista">${svg('x')}</button></div>`).join('')}</section>`; } }
   }
-  return out+`<div class="cgrid" data-tab="${tab}"><div class="cpan" data-p="tarefas">${pT}</div><div class="cpan" data-p="compras"><h2 class="pconly">Lista de compras</h2>${pC}</div></div>`;
+  return out+`<div class="cgrid" data-tab="${tab}"><div class="cpan" data-p="tarefas">${pT}</div><div class="cpan" data-p="compras"><h2 class="pconly">Lista de compras</h2>${pC}</div><div class="cpan" data-p="repor"><h2 class="pconly">Reposição</h2>${reporHtml()}</div></div>`;
 }
+/* ---------- Reposição: compras que se repetem ---------- */
+const REP_IC=['🐱','🐶','🍚','☕','🧴','🧻','🧼','🧽','💊','🪥','🥫','🛒'];
+const REP_UN={dias:['dia','dias'],semanas:['semana','semanas'],meses:['mês','meses']};
+const REP_MED=[['un','unidade','unidades'],['kg','kg','kg'],['g','g','g'],['L','litro','litros'],['ml','ml','ml'],['pct','pacote','pacotes'],['cx','caixa','caixas'],['saco','saco','sacos']];
+const repQtd=r=>{ const q=+r.qtd||0; if(!q) return ''; const m=REP_MED.find(x=>x[0]===(r.med||'un'))||REP_MED[0]; return `${String(q).replace('.',',')} ${q===1?m[1]:m[2]}`; };
+function repFim(r){ const u=r.unid||'dias', n=Math.max(1,+r.dura||30), b=r.ultima||TODAY(); if(u==='meses'){ const d=parseD(b); const x=new Date(d.getFullYear(),d.getMonth()+n,d.getDate()); return ymd(x); } return addDays(b,u==='semanas'?n*7:n); }
+function repInfo(r){ const t=TODAY(), fim=repFim(r), total=Math.max(1,diffDays(r.ultima||t,fim)), falta=diffDays(t,fim), av=+r.avisar>=0&&r.avisar!==''&&r.avisar!=null?+r.avisar:7;
+  const pct=Math.max(0,Math.min(100,falta/total*100)); const naLista=(S.casa.compras||[]).some(x=>x.rep===r.id&&!x.ok);
+  const hist=(r.hist||[]).map(x=>x.data).sort(); let media=0; if(hist.length>=2){ let s=0; for(let k=1;k<hist.length;k++) s+=diffDays(hist[k-1],hist[k]); media=Math.round(s/(hist.length-1)); }
+  return {fim,falta,total,pct,alerta:falta<=av,av,naLista,media}; }
+function repStatus(i){ return i.falta<0?[`acabou há ${-i.falta} ${plural(-i.falta,'dia','dias')}`,'bad']:i.falta===0?['acaba hoje','bad']:i.falta<=i.av?[`acaba em ${i.falta} ${plural(i.falta,'dia','dias')}`,'warn']:[`dura mais ${i.falta} dias`,'good']; }
+function reporHtml(){ const L=(S.casa.repor||[]).map(r=>({r,i:repInfo(r)})).sort((a,b)=>a.i.falta-b.i.falta);
+  const ac=L.filter(x=>x.i.alerta).length;
+  let o=`<div class="ctiles"><div class="${ac?'bad':''}"><b>${ac}</b><span>${plural(ac,'acabando','acabando')}</span></div><div><b>${L.length-ac}</b><span>em dia</span></div><div><b>${L.filter(x=>x.i.naLista).length}</b><span>na lista</span></div></div>
+  <section class="card"><div class="row between"><h2>Compras que se repetem</h2><button class="btn pri sm" data-a="repNovo">${svg('plus')}Item</button></div>`;
+  if(!L.length) o+=`<p class="empty">Ração dos gatos, areia, café, shampoo, remédio de uso contínuo… Cadastre quanto tempo dura e quando comprou. O Rumo mostra quando está acabando, pra você comprar antes.</p>`;
+  for(const {r,i} of L){ const st=repStatus(i);
+    o+=`<div class="rprow"><button class="open rpopen" data-a="repVer" data-id="${r.id}"><span class="cic">${r.ic||'🛒'}</span><span class="grow"><b>${esc(r.nome)}</b><span class="tiny muted">${repQtd(r)?repQtd(r)+' · ':''}dura ${+r.dura||30} ${plural(+r.dura||30,...REP_UN[r.unid||'dias'])} · comprou ${r.ultima?fmtDs(r.ultima):'—'}</span></span><span class="pill ${st[1]}">${st[0]}</span></button>
+     <div class="rpbar ${st[1]}"><i style="width:${i.pct}%"></i></div>
+     <div class="rpacts">${i.naLista?`<span class="tiny muted">🛒 Já está na lista</span>`:`<button class="btn sm ${i.alerta?'pri':''}" data-a="repLista" data-id="${r.id}">🛒 Pôr na lista</button>`}<button class="btn sm" data-a="repComprei" data-id="${r.id}">✓ Comprei</button></div></div>`; }
+  o+=`<p class="tiny muted">Quando faltar ${L.length?'pouco':'o tanto de dias que você escolher'}, aparece no Te cobrando. Se você marcar o item na lista de compras e finalizar, ele já conta como comprado.</p></section>`;
+  return o; }
+function formRep(r){ r=r||{dura:1,unid:'meses',avisar:7,ultima:TODAY(),secao:'Mercado',ic:'🛒'};
+  return `${sheetHead(r.id?'Editar item':'Nova compra que se repete')}<form data-f="rep" data-id="${r.id||''}" class="stack">
+   <label class="f">O que é<input type="text" name="nome" id="rpN" value="${esc(r.nome||'')}" required placeholder="Ex.: Ração dos gatos"></label>
+   <div class="f"><span>Ícone</span><div class="qpick rpics">${REP_IC.map(c=>`<label><input type="radio" name="ic" value="${c}" ${(r.ic||'🛒')===c?'checked':''}><span>${c}</span></label>`).join('')}</div></div>
+   <div class="f"><span>Quantidade que você compra</span><div class="row" style="gap:8px"><input type="number" inputmode="decimal" step="any" min="0" name="qtd" id="rpQ" value="${+r.qtd||''}" placeholder="Ex.: 10" style="width:90px;flex:none"><select name="med" id="rpM" class="grow">${REP_MED.map(([k,a,b])=>`<option value="${k}" ${(r.med||'un')===k?'selected':''}>${b}</option>`).join('')}</select></div></div>
+   <div class="f"><span>Quanto tempo dura?</span><div class="row" style="gap:8px"><input type="number" inputmode="numeric" min="1" name="dura" id="rpD" value="${+r.dura||1}" style="width:90px;flex:none"><select name="unid" id="rpU" class="grow">${Object.entries(REP_UN).map(([k,v])=>`<option value="${k}" ${(r.unid||'meses')===k?'selected':''}>${v[1]}</option>`).join('')}</select></div></div>
+   <label class="f">Quando comprou da última vez?<input type="date" name="ultima" id="rpL" value="${r.ultima||TODAY()}" max="${TODAY()}"></label>
+   <label class="f">Avisar quantos dias antes de acabar?<input type="number" inputmode="numeric" min="0" name="avisar" id="rpA" value="${r.avisar??7}"></label>
+   <div class="f"><span>Entra em qual parte da lista?</span><div class="qpick">${SECOES.map(s=>`<label><input type="radio" name="secao" value="${s}" ${(r.secao||'Mercado')===s?'checked':''}><span>${SECAO_IC[s]} ${s}</span></label>`).join('')}</div></div>
+   <label class="f">Preço aproximado <small class="muted" style="font-weight:400">(opcional)</small><input type="number" inputmode="decimal" step="0.01" min="0" name="preco" id="rpP" value="${+r.preco||''}" placeholder="0,00"></label>
+   <label class="f">Onde costuma comprar <small class="muted" style="font-weight:400">(opcional, pode ser um link)</small><input type="text" name="onde" id="rpO" value="${esc(r.onde||'')}" placeholder="Ex.: Petz, Shopee, link do produto"></label>
+   <div class="row between"><button class="btn pri">${r.id?'Salvar':'Adicionar'}</button>${r.id?`<button type="button" class="btn danger ghost" data-a="repApagar" data-id="${r.id}">Apagar</button>`:''}</div></form>`; }
+function repVerHtml(r){ const i=repInfo(r), st=repStatus(i), H=(r.hist||[]).slice(-5).reverse(), link=/^https?:\/\//.test(r.onde||'');
+  return `${sheetHead('','')}<div class="stack" style="gap:14px"><div class="row" style="gap:12px"><span class="cic" style="width:52px;height:52px;font-size:26px">${r.ic||'🛒'}</span><div class="stack" style="gap:2px"><b style="font-size:19px">${esc(r.nome)}</b>${repQtd(r)?`<span class="small muted">${repQtd(r)}</span>`:''}<span class="pill ${st[1]}" style="align-self:flex-start">${st[0]}</span></div></div>
+   <div class="rpbar ${st[1]}" style="height:10px"><i style="width:${i.pct}%"></i></div>
+   <div class="rpinfo"><div><span>Comprou</span><b>${r.ultima?fmtDs(r.ultima):'—'}</b></div><div><span>Deve acabar</span><b>${fmtDs(i.fim)}</b></div><div><span>Dura</span><b>${+r.dura||30} ${plural(+r.dura||30,...REP_UN[r.unid||'dias'])}</b></div></div>
+   ${i.media?`<p class="small" style="margin:0">📊 Pelas suas compras, na prática dura uns <b>${i.media} dias</b>.</p>`:''}
+   ${r.onde?`<p class="small" style="margin:0">📍 ${link?`<a href="${esc(r.onde)}" target="_blank" rel="noopener">Abrir onde compra</a>`:esc(r.onde)}${+r.preco?` · ~${brl(r.preco)}`:''}</p>`:+r.preco?`<p class="small" style="margin:0">~${brl(r.preco)}</p>`:''}
+   <div class="stack" style="gap:8px">${i.naLista?'':`<button class="btn" data-a="repLista" data-id="${r.id}">🛒 Pôr na lista de compras</button>`}<button class="btn pri" data-a="repComprei" data-id="${r.id}">✓ Comprei</button></div>
+   ${H.length?`<div class="stack" style="gap:4px"><span class="eyebrow">Últimas compras</span>${H.map(x=>`<div class="row between small"><span>${fmtDs(x.data)}</span><span class="muted">${+x.valor?brl(x.valor):''}</span></div>`).join('')}</div>`:''}
+   <button class="btn ghost sm" data-a="repEditar" data-id="${r.id}" style="align-self:flex-start">Editar</button></div>`; }
+function repCompra(r,data,valor){ r.ultima=data; r.hist=r.hist||[]; r.hist.push({data,...(+valor?{valor:+valor}:{})}); if(r.hist.length>24) r.hist=r.hist.slice(-24); if(+valor) r.preco=+valor;
+  S.casa.compras=(S.casa.compras||[]).filter(x=>!(x.rep===r.id&&!x.ok)); }
+
 function formRot(r){ r=r||{cada:7}; return `${sheetHead(r.id?'Editar':'Nova tarefa da casa')}<form data-f="rot" class="stack" data-id="${r.id||''}"><label class="f">Tarefa<input type="text" name="nome" id="rotN" value="${esc(r.nome||'')}" required autofocus placeholder="Ex.: trocar roupa de cama"></label>
  <div class="f"><span>Em que período do dia?</span><div class="qpick">${[['manha','Manhã'],['tarde','Tarde'],['noite','Noite'],['','Qualquer hora']].map(([v,l])=>`<label><input type="radio" name="periodo" value="${v}" ${(r.periodo||'')===v?'checked':''}><span>${l}</span></label>`).join('')}</div><span class="tiny muted" style="font-weight:400">Ela aparece no seu dia, na tela inicial, nesse período.</span></div>
  <label class="f">Cômodo<select name="comodo" id="rotCo"><option value="">Nenhum</option>${['Cozinha','Sala','Quarto','Banheiro','Área de serviço','Varanda'].map(c=>`<option ${r.comodo===c?'selected':''}>${c}</option>`).join('')}</select></label>
@@ -3278,6 +3332,12 @@ const ACT={
  menteTarefa:d=>{const seg=UI.menteSem||semanaDe(TODAY())[0];const x=(S.mente.semanas[seg]?.[d.k]||[]).find(y=>y.id===d.id);if(!x)return;UI.convFrom={k:d.k,seg,id:x.id};const p=parseItem(x.t);p.data=TODAY();openSheet(formItem(p))},
  qrMostrar:()=>qrMostrar(), parSim:d=>parAprovar(d.c), qrLer:()=>qrLer(),
  casaTab:d=>{UI.casaTab=d.t;render();window.scrollTo(0,0)},
+ repNovo:()=>openSheet(formRep()),
+ repEditar:d=>{const r=(S.casa.repor||[]).find(x=>x.id===d.id);if(r)openSheet(formRep(r))},
+ repVer:d=>{const r=(S.casa.repor||[]).find(x=>x.id===d.id);if(r)openSheet(repVerHtml(r),{meio:1})},
+ repApagar:d=>{const r=(S.casa.repor||[]).find(x=>x.id===d.id);S.casa.repor=(S.casa.repor||[]).filter(x=>x.id!==d.id);save('casa');closeSheet();render();toast('Apagado',()=>{S.casa.repor.push(r);save('casa');render()})},
+ repLista:d=>{const r=(S.casa.repor||[]).find(x=>x.id===d.id);if(!r)return;if(!(S.casa.compras||[]).some(x=>x.rep===r.id&&!x.ok)){const it=novoItemCompra(r.nome,r.secao||'Mercado');it.rep=r.id; if(+r.qtd){ if((r.med||'un')==='un'&&Number.isInteger(+r.qtd)&&+r.qtd>1) it.qtd=+r.qtd; else if((r.med||'un')!=='un') it.item=`${it.item} (${repQtd(r)})`; }if(+r.preco&&!it.preco){it.unit=+r.preco;it.preco=+r.preco;it.est=true;}S.casa.compras.push(it);save('casa');}closeSheet();render();toast('Na lista de compras 🛒')},
+ repComprei:d=>{const r=(S.casa.repor||[]).find(x=>x.id===d.id);if(!r)return;openSheet(`${sheetHead('Comprei',esc(r.nome))}<form data-f="repComprei" data-id="${r.id}" class="stack"><label class="f">Quando<input type="date" name="data" id="rcD" value="${TODAY()}" max="${TODAY()}"></label><label class="f">Quanto pagou <small class="muted" style="font-weight:400">(opcional)</small><input type="number" inputmode="decimal" step="0.01" min="0" name="valor" id="rcV" value="${+r.preco||''}" placeholder="0,00"></label><label class="f full rpchk"><input type="checkbox" name="lancar" value="1" ${+r.preco?'checked':''}><span>Lançar nos gastos</span></label><button class="btn pri">Salvar</button></form>`,{meio:1})},
  itemPreco:d=>{const x=S.casa.compras.find(y=>y.id===d.id);if(!x)return;const ult=(S.casa.precos||{})[norm(x.item)];
    const q=qtdDe(x), u=unitDe(x);
    openSheet(`${sheetHead('Editar item','')}<form data-f="itemPreco" data-id="${x.id}" class="stack">
@@ -3358,6 +3418,13 @@ function reduzFoto(file,max=900){ return new Promise((res,rej)=>{ const img=new 
 /* ================= formulários ================= */
 const arr=v=>v===undefined?[]:[].concat(v);
 const FORMS={
+ rep:(o,f)=>{const id=f.dataset.id; S.casa.repor=S.casa.repor||[]; const old=id?S.casa.repor.find(x=>x.id===id):null;
+   const base={nome:String(o.nome||'').trim(),ic:o.ic||'🛒',dura:Math.max(1,Math.round(+o.dura||1)),unid:REP_UN[o.unid]?o.unid:'meses',ultima:o.ultima||TODAY(),avisar:Math.max(0,Math.round(+o.avisar||0)),secao:SECOES.includes(o.secao)?o.secao:'Mercado',preco:r2(+o.preco||0),onde:String(o.onde||'').trim(),qtd:+String(o.qtd||'').replace(',','.')||0,med:REP_MED.some(x=>x[0]===o.med)?o.med:'un'};
+   if(!base.nome) return; if(old) Object.assign(old,base); else S.casa.repor.push({id:uid(),...base,hist:[{data:base.ultima}],criado:Date.now()});
+   save('casa');closeSheet();UI.casaTab='repor';render();toast(old?'Salvo':'Adicionado à reposição 🔁')},
+ repComprei:(o,f)=>{const r=(S.casa.repor||[]).find(x=>x.id===f.dataset.id);if(!r)return;const v=r2(+o.valor||0), dt=o.data||TODAY();
+   repCompra(r,dt,v); if(o.lancar&&v>0) addTx({id:uid(),data:dt,desc:r.nome,valor:v,tipo:'saida',cat:'Compras',origem:'repor',ok:true});
+   save('casa');closeSheet();render();festinha();toast(`Anotado! Próxima: ~${fmtDs(repFim(r))}`)},
  atrasDia:(o,f)=>{const i=getT(f.dataset.id);if(!i||!o.dia)return;i.data=o.dia;save('tarefas');closeSheet();render();atrasRefresh();toast(`Vai pra ${fmtDs(o.dia)}`)},
  livro:(o,f)=>{const id=f.dataset.id, old=id?S.livros.items.find(x=>x.id===id):null, st=['lendo','quero','lido'].includes(o.status)?o.status:'lendo';
    if(old&&old.foto&&old.foto!==(o.foto||'')){ delete S.fotos[old.foto]; save('fotos'); }
@@ -3398,6 +3465,7 @@ const FORMS={
    save('tarefas');closeSheet();render();toast(id?'Salvo':({tarefa:'Tarefa adicionada',habito:'Hábito adicionado',compromisso:'Compromisso adicionado'})[tipo])},
  itemPreco:(o,f)=>{const x=S.casa.compras.find(y=>y.id===f.dataset.id);if(!x)return;const nn=String(o.item||'').trim();if(nn)x.item=cap(nn);if(SECOES.includes(o.secao))x.secao=o.secao;const q=Math.max(1,Math.round(+o.q||1)), v=r2(+o.v||0);if(q>1)x.qtd=q;else delete x.qtd;if(v){x.unit=v;x.preco=r2(v*q);delete x.est;lembraPreco(x)}else if(x.est&&x.unit){x.preco=r2(x.unit*q)}else{delete x.preco;delete x.unit;delete x.est}save('casa');closeSheet();render()},
  compraFim:o=>{const v=r2(+o.v||0);const L=S.casa.compras.filter(x=>x.ok);L.forEach(lembraPreco);
+   L.filter(x=>x.rep).forEach(x=>{const r=(S.casa.repor||[]).find(y=>y.id===x.rep); if(r) repCompra(r,TODAY(),+x.preco||0);});
    let salvou=''; if(o.salvar){const nome=String(o.lnome||'').trim()||'Mercado do mês';S.casa.listas=S.casa.listas||[];const itens=S.casa.compras.map(x=>({item:x.item,secao:x.secao,qtd:qtdDe(x),unit:unitDe(x),preco:+x.preco||0}));
      const ex=S.casa.listas.find(l=>norm(l.nome)===norm(nome)); const pg=v>0?{pago:v}:{}; if(ex){ex.itens=itens;ex.nome=nome;ex.usada=TODAY();Object.assign(ex,pg)}else S.casa.listas.push({id:uid(),nome,itens,criada:TODAY(),usada:TODAY(),...pg}); salvou=nome;}
    if(v>0){addTx({id:uid(),data:TODAY(),desc:String(o.desc||'Mercado').trim()||'Mercado',valor:v,tipo:'saida',cat:o.cat||'Alimentação',origem:'compras',ok:true});}
