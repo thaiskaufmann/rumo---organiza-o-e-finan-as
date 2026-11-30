@@ -238,6 +238,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:60
 .dragw.arrasta{pointer-events:none;filter:drop-shadow(0 10px 24px rgba(0,0,0,.22));transform:scale(1.02);opacity:.97}
 .dragw.arrasta .dragh{opacity:1}
 .dragph{border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--accent) 7%,transparent);margin:4px 0 4px 18px}
+.ajnota{background:var(--sunk);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}
 .cobvi{border:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 11px;cursor:pointer}
 .coblista{display:flex;flex-direction:column;margin-top:6px}
 .cobrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px dashed var(--line)}.cobrow:first-child{border-top:0}
@@ -1082,7 +1083,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-30.1';
+const VERSAO='2026-11-30.2';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -1199,7 +1200,8 @@ function casaItens(d){
 const PRIO={alta:['!!!','Alta',3],media:['!!','Média',2],baixa:['!','Baixa',1]};
 const prioN=i=>(PRIO[i.prioridade]||[,,0])[2];
 const prioTag=i=>PRIO[i.prioridade]?`<span class="prio p-${i.prioridade}" title="Prioridade ${PRIO[i.prioridade][1].toLowerCase()}" aria-label="Prioridade ${PRIO[i.prioridade][1].toLowerCase()}">${PRIO[i.prioridade][0]}</span>`:'';
-const itensDoDia=d=>{ const l=S.tarefas.items.filter(i=>ocorre(i,d)); const ij=injItem(d); if(ij) l.push(ij); l.push(...casaItens(d)); l.push(...estItens(d)); return l.sort((a,b)=>{ const ha=a.hora||'99', hb=b.hora||'99'; if(ha!==hb) return ha<hb?-1:1; return prioN(b)-prioN(a); }); };
+const comAjuste=(i,d)=>{ const o=i.ovr&&i.ovr[d]; return o?{...i,...o,_ajuste:true}:i; };
+const itensDoDia=d=>{ const l=S.tarefas.items.filter(i=>ocorre(i,d)).map(i=>comAjuste(i,d)); const ij=injItem(d); if(ij) l.push(ij); l.push(...casaItens(d)); l.push(...estItens(d)); return l.sort((a,b)=>{ const ha=a.hora||'99', hb=b.hora||'99'; if(ha!==hb) return ha<hb?-1:1; return prioN(b)-prioN(a); }); };
 const isDone=(i,d)=>isRep(i)?(i.feitos?.[d]===true||i.feitos?.[d]==='minimo'):!!i.feito;
 const isMin=(i,d)=>isRep(i)&&i.feitos?.[d]==='minimo';
 const obsDe=(i,d)=>isRep(i)?((i.obsDia||{})[d]||''):(i.obs||'');
@@ -1404,7 +1406,7 @@ function vHoje(){
   const groups={manha:[],tarde:[],noite:[],livre:[]};
   its.forEach(i=>groups[i.periodo&&groups[i.periodo]?i.periodo:periodoDe(i.hora)].push(i));
   let any=false; meio+=`<section class="stack">${d===t?tempoLivre(its,t):''}`;
-  const ORD=S.tarefas.ordem||{}, ordN=id=>ORD[id]==null?null:+ORD[id];
+  const ORDD=(S.tarefas.ordemDia||{})[d], ORD=S.tarefas.ordem||{}, ordN=id=>ORDD?(ORDD[id]==null?null:+ORDD[id]):(ORD[id]==null?null:+ORD[id]);
   for(const [p,l] of PER){ const g=groups[p]; if(!g.length) continue; any=true;
     g.sort((a,b)=>{ const oa=ordN(a.id), ob=ordN(b.id); if(oa!=null&&ob!=null) return oa-ob; if(oa!=null) return -1; if(ob!=null) return 1; return 0; });
     meio+=`<div class="period" data-p="${p}"><h3>${l}<small>${g.filter(x=>isDone(x,d)).length}/${g.length}</small></h3>${g.map(x=>`<div class="dragw" data-oid="${esc(x.id)}" data-p="${p}" data-fixo="${x.virt||x.hora?1:0}"><button class="dragh" aria-label="Segure e arraste pra mudar a ordem" tabindex="-1"><i></i><i></i><i></i></button>${itemHtml(x,d)}</div>`).join('')}</div>`; }
@@ -1434,7 +1436,7 @@ function onboardCard(){
 /* ================= VIEW: Agenda ================= */
 function filtraQ(its){ const q=norm(UI.ag.q); return q?its.filter(i=>norm(i.titulo).includes(q)):its; }
 function agCard(i,d){ const done=isDone(i,d);
-  return `<div class="agcard t-${i.tipo} ${done?'done':''}"><button class="open" data-a="editT" data-id="${i.id}"><span class="typ">${TIPOS[i.tipo][0]}</span><b>${prioTag(i)}${esc(i.titulo)}</b><small>${esc([i.hora,i.etiqueta].filter(Boolean).join(' · '))||'&nbsp;'}</small></button><button class="check ${done?'on':''}" data-a="toggleT" data-id="${i.id}" data-d="${d}" aria-label="Marcar como feito">${svg('check')}</button></div>`; }
+  return `<div class="agcard t-${i.tipo} ${done?'done':''}"><button class="open" data-a="editT" data-id="${i.id}" data-d="${d}"><span class="typ">${TIPOS[i.tipo][0]}</span><b>${prioTag(i)}${esc(i.titulo)}</b><small>${esc([i.hora,i.etiqueta].filter(Boolean).join(' · '))||'&nbsp;'}</small></button><button class="check ${done?'on':''}" data-a="toggleT" data-id="${i.id}" data-d="${d}" aria-label="Marcar como feito">${svg('check')}</button></div>`; }
 const diaTitulo=d=>cap(DOWL[parseD(d).getDay()])+', '+fmtD(d);
 function vAgenda(){
   const A=UI.ag, t=TODAY();
@@ -1513,12 +1515,12 @@ function estadoHtml(i,d){
    ${i.tipo==='habito'&&i.minimo?`<p class="small muted">🌱 Seu mínimo: <b style="color:var(--ink)">${esc(i.minimo)}</b>. Num dia difícil, fazer o mínimo conta e mantém a sequência.</p>`:''}
    <span class="eyebrow">Como foi?</span><div class="estgrid">${op.map(([k,ic,l])=>`<button class="${est===k?'on':''}" data-a="setEstado" data-id="${i.id}" data-d="${d}" data-e="${k}"><span>${ic}</span>${l}</button>`).join('')}</div>
    ${est?`<button class="linkbtn" data-a="setEstado" data-id="${i.id}" data-d="${d}" data-e="" style="align-self:flex-start">Voltar pra pendente</button>`:''}
-   <form data-f="obs" data-id="${i.id}" data-d="${d}" class="stack"><label class="f">Observação${isRep(i)?' deste dia':''}<textarea name="obs" id="obsTxt" rows="3" placeholder="Ex.: remarcar pra sexta, levar documento…">${esc(obsDe(i,d))}</textarea></label><div class="row between"><button class="btn sm">Salvar observação</button><button type="button" class="btn ghost sm" data-a="editT" data-id="${i.id}">Editar ${TIPOS[i.tipo][0].toLowerCase()}</button></div></form></div>`;
+   <form data-f="obs" data-id="${i.id}" data-d="${d}" class="stack"><label class="f">Observação${isRep(i)?' deste dia':''}<textarea name="obs" id="obsTxt" rows="3" placeholder="Ex.: remarcar pra sexta, levar documento…">${esc(obsDe(i,d))}</textarea></label><div class="row between"><button class="btn sm">Salvar observação</button><button type="button" class="btn ghost sm" data-a="editT" data-id="${i.id}" data-d="${d}">Editar ${TIPOS[i.tipo][0].toLowerCase()}</button></div></form></div>`;
 }
 function formItem(i,focus){
-  i=i||{tipo:'tarefa'}; const tipo=i.tipo||'tarefa'; const rep=repDe(i); const passos=i.passos||[];
+  i=i||{tipo:'tarefa'}; const ajNota=i._ajuste&&UI.editDia?`<div class="ajnota">🕐 Em ${fmtDs(UI.editDia)} esse item está com horário diferente do normal. <button type="button" class="linkbtn" data-a="ajVolta" data-id="${i.id}" data-d="${UI.editDia}">Voltar ao normal</button></div>`:''; const tipo=i.tipo||'tarefa'; const rep=repDe(i); const passos=i.passos||[];
   const titulo=i.id?'Editar '+TIPOS[tipo][0].toLowerCase():({tarefa:'Nova tarefa',habito:'Novo hábito',compromisso:'Novo compromisso'})[tipo];
-  return `${sheetHead(titulo)}
+  return `${sheetHead(titulo)}${ajNota}
   <form data-f="item" class="stack" data-id="${i.id||''}">
    <div class="seg">${Object.entries(TIPOS).map(([k,[l]])=>`<label><input type="radio" name="tipo" value="${k}" ${tipo===k?'checked':''} data-c="tipoItem"><span>${l}</span></label>`).join('')}</div>
    <div class="fsec"><span class="eyebrow">Identificação</span><div class="flist"><div class="frow col"><input type="text" name="titulo" id="iTitulo" value="${esc(i.titulo||'')}" required ${focus?'':'autofocus'} placeholder="${tipo==='compromisso'?'Ex.: reunião com cliente':tipo==='habito'?'Ex.: academia':'Ex.: gravar vlog com Sekey'}"></div></div></div>
@@ -2534,8 +2536,12 @@ function dragPos(){ const D=UI.drag; if(!D) return; const y=D.y; D.w.style.top=(
 function dragMove(e){ const D=UI.drag; if(!D) return; e.preventDefault(); D.y=e.clientY; dragPos(); }
 function dragFim(){ const D=UI.drag; if(!D) return; cancelAnimationFrame(D.raf); UI.drag=null;
   const per=D.ph.closest('.period'), np=per?per.dataset.p:D.p; D.ph.replaceWith(D.w); D.w.removeAttribute('style'); D.w.classList.remove('arrasta');
-  const ids=[...per.querySelectorAll('.dragw')].map(x=>x.dataset.oid); S.tarefas.ordem=S.tarefas.ordem||{}; ids.forEach((id,k)=>S.tarefas.ordem[id]=k);
-  if(np!==D.p&&!D.fixo){ const it=getT(D.w.dataset.oid); if(it) it.periodo=np==='livre'?'':np; }
+  const dia=UI.dia||TODAY(); S.tarefas.ordemDia=S.tarefas.ordemDia||{};
+  for(const k of Object.keys(S.tarefas.ordemDia)) if(k<addDays(TODAY(),-7)) delete S.tarefas.ordemDia[k];
+  const od=S.tarefas.ordemDia[dia]=S.tarefas.ordemDia[dia]||{};
+  if(!Object.keys(od).length){ const G=S.tarefas.ordem||{}; document.querySelectorAll('#view .dragw').forEach(x=>{ if(G[x.dataset.oid]!=null) od[x.dataset.oid]=+G[x.dataset.oid]; }); }
+  [...per.querySelectorAll('.dragw')].forEach((x,k)=>od[x.dataset.oid]=k);
+  if(np!==D.p&&!D.fixo){ const it=getT(D.w.dataset.oid); if(it){ const p2=np==='livre'?'':np; if(isRep(it)){ it.ovr=it.ovr||{}; it.ovr[dia]={...(it.ovr[dia]||{}),periodo:p2,hora:''}; } else it.periodo=p2; } }
   save('tarefas'); render(); }
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{ if(e.touches&&e.touches.length>1) e.preventDefault(); },{passive:false});
@@ -3093,7 +3099,7 @@ const ACT={
  agMes:d=>{UI.ag.mes=addMonth(UI.ag.mes,+d.n);render()},
  addMenu:d=>openSheet(addMenuHtml(d.d||(UI.view==='agenda'?UI.ag.dia:UI.dia))),
  novoItem:d=>openSheet(formItem({tipo:d.tipo,data:d.d||TODAY(),rep:d.tipo==='habito'?'diario':'nao',dur:d.tipo==='compromisso'?60:30})),
- editT:d=>{ if(d.id==='inj'){ UI.view='saude'; UI.sub.saude='injecao'; render(); window.scrollTo(0,0); return; } const i=getT(d.id);if(i)openSheet(formItem(i))},
+ editT:d=>{ if(d.id==='inj'){ UI.view='saude'; UI.sub.saude='injecao'; render(); window.scrollTo(0,0); return; } const i=getT(d.id);if(!i)return; const dia=d.d||UI.dia||TODAY(); UI.editDia=isRep(i)?dia:null; const v=UI.editDia?comAjuste(i,dia):i; UI.editVals={hora:v.hora||'',periodo:v.periodo||''}; openSheet(formItem(v)) },
  agendar:d=>{const i=getT(d.id);if(i)openSheet(formItem(i,'hora'))},
  delT:d=>{const i=getT(d.id);S.tarefas.items=S.tarefas.items.filter(x=>x.id!==d.id);save('tarefas');closeSheet();render();toast('Apagado',()=>{S.tarefas.items.push(i);save('tarefas');render()})},
  estadoMenu:d=>{const i=getT(d.id);if(i)openSheet(estadoHtml(i,d.d||UI.dia))},
@@ -3111,6 +3117,9 @@ const ACT={
  lvEditar:d=>{const b=S.livros.items.find(x=>x.id===d.id);if(b)openSheet(formLivro(b))},
  lvVer:d=>{const b=S.livros.items.find(x=>x.id===d.id);if(b)openSheet(lvVerHtml(b))},
  lvLer:d=>{const b=S.livros.items.find(x=>x.id===d.id);if(b)openSheet(lvLerHtml(b),{meio:1})},
+ horaSo:()=>{const q=UI.pergHora; const i=q&&getT(q.id); if(!i) return closeSheet(); i.ovr=i.ovr||{}; i.ovr[q.dia]={hora:q.hora,periodo:q.periodo}; UI.pergHora=null; save('tarefas'); closeSheet(); render(); toast('Mudei só nesse dia 🕐')},
+ horaTodos:()=>{const q=UI.pergHora; const i=q&&getT(q.id); if(!i) return closeSheet(); i.hora=q.hora; i.periodo=q.periodo; if(i.ovr){ for(const k of Object.keys(i.ovr)) if(k>=q.dia){ delete i.ovr[k].hora; delete i.ovr[k].periodo; if(!Object.keys(i.ovr[k]).length) delete i.ovr[k]; } } UI.pergHora=null; save('tarefas'); closeSheet(); render(); toast('Mudei em todos os dias')},
+ ajVolta:d=>{const i=getT(d.id); if(i&&i.ovr){ delete i.ovr[d.d]; } save('tarefas'); closeSheet(); render(); toast('Voltou ao horário normal')},
  lvItemMenu:d=>{const i=getT(d.id), b=S.livros.items.find(x=>x.id===d.b); if(!i||!b) return; const dia=d.d||UI.dia, ok=isDone(i,dia), p=lvPct(b);
    openSheet(`${sheetHead('','')}<div class="lvim">${lvCapa(b,'md')}<div class="stack" style="gap:4px;min-width:0"><span class="eyebrow">📖 Leitura de hoje</span><b style="font-size:18px;line-height:1.2">${esc(b.titulo)}</b><span class="small muted">${Math.round(p)}% · ${lvFaltaTxt(b)}</span><div class="lvprog" style="margin-top:4px"><i style="width:${p}%"></i></div></div></div>
     <div class="stack" style="gap:8px;margin-top:4px"><button class="btn pri" data-a="lvLer" data-id="${b.id}">📖 Registrar onde parei</button>
@@ -3379,7 +3388,12 @@ const FORMS={
    const old=id?getT(id):null; const oldP=old?.passos||[];
    const textos=arr(o.passo); const oks=new Set(arr(o.pok).map(Number)); const passos=textos.map((t,k)=>({id:oldP[k]?.id||uid(),t:String(t).trim(),ok:oks.has(k)})).filter(p=>p.t);
    const base={titulo:String(o.titulo).trim(),tipo,rep,dias:rep==='dias'?arr(o.dias).map(Number):[],data:o.data||TODAY(),hora:o.quando?(o.quando==='hora'?(o.hora||''):''):(o.hora||''),dur:+o.dur||0,etiqueta:o.etiqueta||'',periodo:['manha','tarde','noite'].includes(o.quando)?o.quando:(o.quando?'':(o.periodo||'')),minimo:tipo==='habito'?String(o.minimo||'').trim():'',nota:String(o.nota||'').trim(),prioridade:o.prioridade||'',local:tipo==='compromisso'?(o.local||''):'',link:o.link||'',...(o.livro!==undefined?{livro:o.livro}:{}),obs:rep==='nao'?String(o.obs||'').trim():'',passos};
+   let pergunta=null;
+   if(old&&UI.editDia&&isRep(old)&&rep!=='nao'&&UI.editVals&&(base.hora!==UI.editVals.hora||base.periodo!==UI.editVals.periodo)){ pergunta={id:old.id,dia:UI.editDia,hora:base.hora,periodo:base.periodo}; base.hora=old.hora||''; base.periodo=old.periodo||''; }
    if(old) Object.assign(old,base); else S.tarefas.items.push({id:uid(),...base,feitos:{},criado:Date.now()});
+   UI.editDia=null; UI.editVals=null;
+   if(pergunta){ UI.pergHora=pergunta; save('tarefas'); render(); const q=pergunta, quando=q.hora?`às ${q.hora}`:q.periodo?'de '+({manha:'manhã',tarde:'tarde',noite:'noite'})[q.periodo]:'sem horário';
+     openSheet(`${sheetHead('Mudar o horário','“'+esc(old.titulo)+'” '+quando)}<div class="stack" style="gap:8px"><button class="btn pri" data-a="horaSo">Só em ${diaTitulo(q.dia).split(',')[0].toLowerCase()}, ${fmtDs(q.dia)}</button><button class="btn" data-a="horaTodos">Todos os dias (este e os próximos)</button></div>`,{meio:1}); return; }
    if(UI.convFrom&&!id){ const c=UI.convFrom; if(c.k==='dump') S.mente.dump=S.mente.dump.filter(x=>x.id!==c.id); else { const x=(S.mente.semanas[c.seg]?.[c.k]||[]).find(y=>y.id===c.id); if(x) x.virou=true; } save('mente'); } UI.convFrom=null;
    save('tarefas');closeSheet();render();toast(id?'Salvo':({tarefa:'Tarefa adicionada',habito:'Hábito adicionado',compromisso:'Compromisso adicionado'})[tipo])},
  itemPreco:(o,f)=>{const x=S.casa.compras.find(y=>y.id===f.dataset.id);if(!x)return;const nn=String(o.item||'').trim();if(nn)x.item=cap(nn);if(SECOES.includes(o.secao))x.secao=o.secao;const q=Math.max(1,Math.round(+o.q||1)), v=r2(+o.v||0);if(q>1)x.qtd=q;else delete x.qtd;if(v){x.unit=v;x.preco=r2(v*q);delete x.est;lembraPreco(x)}else if(x.est&&x.unit){x.preco=r2(x.unit*q)}else{delete x.preco;delete x.unit;delete x.est}save('casa');closeSheet();render()},
