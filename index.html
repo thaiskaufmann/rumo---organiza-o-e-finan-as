@@ -630,6 +630,14 @@ body.focoon{overflow:hidden}
 .lvop>span{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:8px 12px 8px 8px}
 .lvop>span>span{display:flex;flex-direction:column;gap:2px;min-width:0}.lvop small{color:var(--muted);font-size:12px;font-weight:400}
 .lvop input:checked+span{border-color:var(--accent);background:var(--sunk);box-shadow:0 0 0 1px var(--accent)}
+.lvres0{width:100%;display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1.5px dashed var(--line);border-radius:16px;padding:14px}
+.lvres1{width:100%;display:flex;flex-direction:column;gap:12px;background:var(--sunk);border-radius:16px;padding:14px 16px}
+.lvrtxt{font-family:Georgia,'Times New Roman',serif;font-size:15.5px;line-height:1.6;white-space:pre-wrap}
+.lvrtxt.clamp{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.lvpers{display:flex;flex-direction:column;gap:4px}.lvpers span{font-size:14px}
+.lvfinal{border-top:1px solid var(--line);padding-top:10px}.lvfinal summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none}.lvfinal summary::-webkit-details-marker{display:none}.lvfinal[open] summary{margin-bottom:8px}
+.lvfrase{margin:0;border-left:3px solid var(--accent);padding:2px 0 2px 12px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:14.5px}
+.lvselo{position:absolute;left:6px;bottom:6px;background:rgba(255,255,255,.92);border-radius:8px;font-size:13px;padding:2px 5px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .lvachados{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .lvachados button{border:2px solid transparent;border-radius:8px;padding:0;background:var(--sunk);aspect-ratio:2/3;overflow:hidden;cursor:pointer}
 .lvachados img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1092,7 +1100,7 @@ async function initSync(){
   }catch(e){ SB.estado='erro'; drawBanner(); }
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAll(); else { if(SB.user) pull(); checaVersao(); } });
-const VERSAO='2026-11-30.7';
+const VERSAO='2026-12-15.1';
 async function checaVersao(manual){
   try{ const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}); const t=await r.text(); const m=t.match(/const VERSAO='([^']+)'/);
     if(m&&m[1]!==VERSAO){ let b=document.getElementById('novaVersao'); if(!b){ b=document.createElement('div'); b.id='novaVersao'; b.className='novaversao'; b.innerHTML='<span>Tem versão nova do app</span><button class="btn pri sm" data-a="atualizarApp">Atualizar</button>'; document.body.appendChild(b);} }
@@ -2447,7 +2455,7 @@ const lvCapa=(b,cls='')=>{ const u=lvImg(b); return `<div class="lvcapa ${u?'img
 function lvCapaPrev(){ const p=$('#lvCapaPrev'); if(p) p.innerHTML=lvCapa({titulo:($('#lvT')||{}).value||'Seu livro',foto:($('#lvFoto')||{}).value,capaUrl:($('#lvCapaUrl')||{}).value},'md'); }
 const lvEstrelas=(n,id)=>`<div class="lvstars">${[1,2,3,4,5].map(k=>id?`<button type="button" class="${k<=n?'on':''}" data-a="lvNota" data-id="${id}" data-n="${k}" aria-label="${k} ${plural(k,'estrela','estrelas')}">★</button>`:`<span class="${k<=n?'on':''}">★</span>`).join('')}</div>`;
 function lvCard(b){ const p=lvPct(b), lido=b.status==='lido';
-  return `<button class="lvlivro" data-a="lvVer" data-id="${b.id}"><div class="lvcapwrap">${lvCapa(b,'fill')}${lido?'<span class="lvtarja">LIDO</span>':b.status==='quero'?'<span class="lvtarja q">QUERO LER</span>':''}</div>${b.status==='lendo'?`<div class="lvprog"><i style="width:${p}%"></i></div>`:''}<b>${esc(b.titulo)}</b>${lido?(b.nota?lvEstrelas(b.nota):''):b.status==='lendo'?`<span class="tiny muted">${Math.round(p)}% lido</span>`:`<span class="tiny muted">${esc(b.autor||'')}</span>`}</button>`; }
+  return `<button class="lvlivro" data-a="lvVer" data-id="${b.id}"><div class="lvcapwrap">${lvCapa(b,'fill')}${lido?'<span class="lvtarja">LIDO</span>':b.status==='quero'?'<span class="lvtarja q">QUERO LER</span>':''}${lvTemResumo(b)?'<span class="lvselo" title="Tem resumo">📝</span>':''}</div>${b.status==='lendo'?`<div class="lvprog"><i style="width:${p}%"></i></div>`:''}<b>${esc(b.titulo)}</b>${lido?(b.nota?lvEstrelas(b.nota):''):b.status==='lendo'?`<span class="tiny muted">${Math.round(p)}% lido</span>`:`<span class="tiny muted">${esc(b.autor||'')}</span>`}</button>`; }
 function lvAnel(v,max,cor){ const r=52, c=2*Math.PI*r, f=max?Math.min(1,v/max):0;
   return `<svg viewBox="0 0 128 128" class="lvanel" aria-hidden="true"><circle cx="64" cy="64" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="12"/><circle cx="64" cy="64" r="${r}" fill="none" stroke="${cor||'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>`; }
 function vLivros(){
@@ -2515,10 +2523,27 @@ function lvVerHtml(b){ const p=lvPct(b), ss=(b.sessoes||[]).map((x,k)=>({...x,k}
   return `${sheetHead('','')}<div class="lvdet">${lvCapa(b,'lg')}<div class="stack" style="gap:4px;align-items:center;text-align:center"><h2>${esc(b.titulo)}</h2>${b.autor?`<span class="small muted">${esc(b.autor)}</span>`:''}</div>
    ${b.status!=='quero'?`<div class="lvdetbar"><div class="bar ${p>=100?'good':''}"><i style="width:${p}%"></i></div><div class="row between"><span class="small">${b.modo==='pct'?`<b>${lvOndeTxt(b)}</b>`:`<b>${Math.round(p)}%</b> · ${lvOndeTxt(b)}`}</span><span class="small muted">${lvFaltaTxt(b)}</span></div></div>`:''}
    ${b.status==='lido'?'':`<button class="btn pri" data-a="lvLer" data-id="${b.id}">📖 ${b.status==='quero'?'Começar a ler':'Registrar leitura'}</button>`}
+   ${b.status!=='quero'?lvResumoHtml(b):''}
    <div class="stack" style="gap:8px;width:100%"><span class="eyebrow">O que você achou?</span>${lvEstrelas(+b.nota||0,b.id)}
     <form data-f="lvResenha" data-id="${b.id}" class="stack" style="gap:8px"><textarea name="resenha" id="lvR" rows="3" placeholder="Uma frase, o que ficou, pra quem você indicaria…">${esc(b.resenha||'')}</textarea><button class="btn sm" style="align-self:flex-start">Salvar o que achei</button></form></div>
    ${ss.length?`<div class="stack" style="gap:8px;width:100%"><span class="eyebrow">Diário de leitura</span><div class="lvdiario">${ss.map(s=>`<button class="lvses" data-a="lvSesNota" data-id="${b.id}" data-k="${s.k}"><span class="row between small"><b>${fmtDs(s.data)}</b><span class="muted">${s.pags?`+${s.pags} págs · `:''}${s.modo==='pct'?`${Math.round(s.ate)}%`:`até a pág ${s.ate}`}</span></span>${s.nota?`<span class="lvsesn">${esc(s.nota)}</span>`:`<span class="tiny muted">+ escrever o que ficou dessa parte</span>`}</button>`).join('')}</div></div>`:''}
    <div class="row" style="gap:8px">${b.status!=='lido'&&b.status!=='quero'?`<button class="btn ghost sm" data-a="lvTerminar" data-id="${b.id}">Terminei ✅</button>`:''}<button class="btn ghost sm" data-a="lvEditar" data-id="${b.id}">Editar</button></div></div>`; }
+const lvTemResumo=b=>{ const r=b.resumo||{}; return !!(r.historia||r.personagens||r.final||r.frases); };
+function lvResumoHtml(b){ const r=b.resumo||{};
+  if(!lvTemResumo(b)) return `<div class="lvres0"><b>📝 Resumo da história</b><span class="small muted">${b.status==='lido'?'Escreve com as suas palavras o que acontece no livro, pra lembrar da história daqui a anos.':'Vai anotando a história enquanto lê, ou escreve tudo quando terminar.'}</span><button class="btn sm" data-a="lvResumoEd" data-id="${b.id}">✍️ Escrever resumo</button></div>`;
+  const pers=String(r.personagens||'').split(/\n|;/).map(x=>x.trim()).filter(Boolean), fr=String(r.frases||'').split(/\n{1,}/).map(x=>x.trim()).filter(Boolean);
+  return `<div class="lvres1"><div class="row between"><span class="eyebrow">📝 Resumo da história</span><button class="linkbtn" data-a="lvResumoEd" data-id="${b.id}">Editar</button></div>
+   ${r.historia?`<div class="lvrtxt ${String(r.historia).length>420?'clamp':''}" id="lvRT">${esc(r.historia)}</div>${String(r.historia).length>420?`<button class="linkbtn" data-a="lvResumoMais" style="align-self:flex-start">Ler tudo</button>`:''}`:''}
+   ${pers.length?`<div class="stack" style="gap:6px"><span class="tiny muted">Personagens</span><div class="lvpers">${pers.map(x=>{const [n,...d]=x.split(/\s[-–:]\s|:\s/);return `<span><b>${esc(n)}</b>${d.length?` · ${esc(d.join(' – '))}`:''}</span>`}).join('')}</div></div>`:''}
+   ${r.final?`<details class="lvfinal"><summary>🙈 Como termina <span class="tiny muted">(spoiler, toque pra ver)</span></summary><div class="lvrtxt">${esc(r.final)}</div></details>`:''}
+   ${fr.length?`<div class="stack" style="gap:6px"><span class="tiny muted">Frases que marcaram</span>${fr.map(x=>`<blockquote class="lvfrase">${esc(x.replace(/^["“”]|["“”]$/g,''))}</blockquote>`).join('')}</div>`:''}</div>`; }
+function lvResumoForm(b){ const r=b.resumo||{};
+  return `${sheetHead('Resumo da história',esc(b.titulo))}<form data-f="lvResumo" data-id="${b.id}" class="stack">
+   <label class="f">A história <small class="muted" style="font-weight:400">(com as suas palavras)</small><textarea name="historia" id="lrH" rows="8" placeholder="Sobre o que é, o que acontece, o que mais te marcou…">${esc(r.historia||'')}</textarea></label>
+   <label class="f">Personagens <small class="muted" style="font-weight:400">(um por linha)</small><textarea name="personagens" id="lrP" rows="4" placeholder="Nome – quem é na história&#10;Ex.: Marina – a protagonista">${esc(r.personagens||'')}</textarea></label>
+   <label class="f">Como termina <small class="muted" style="font-weight:400">(fica escondido, por causa do spoiler)</small><textarea name="final" id="lrF" rows="4" placeholder="O final, as reviravoltas…">${esc(r.final||'')}</textarea></label>
+   <label class="f">Frases que marcaram <small class="muted" style="font-weight:400">(uma por linha)</small><textarea name="frases" id="lrQ" rows="3">${esc(r.frases||'')}</textarea></label>
+   <button class="btn pri">Salvar resumo</button></form>`; }
 function lvLerHtml(b,intro){ const L=S.livros.items.filter(x=>x.status==='lendo'||x.id===b.id), pct=b.modo==='pct';
   return `${sheetHead(intro||'Registrar leitura',intro?'Onde você parou?':'')}<form data-f="lvLer" data-id="${b.id}" class="stack">
    ${intro&&L.length>1?`<div class="lvpick">${L.map(x=>`<button type="button" class="${x.id===b.id?'on':''}" data-a="lvLerTroca" data-id="${x.id}" data-i="${esc(intro||'')}">${lvCapa(x,'xs')}<span>${esc(x.titulo)}</span></button>`).join('')}</div>`:`<div class="row" style="gap:12px">${lvCapa(b,'sm')}<div class="stack" style="gap:2px"><b>${esc(b.titulo)}</b><span class="tiny muted">Agora: ${lvOndeTxt(b)}</span></div></div>`}
@@ -2538,7 +2563,7 @@ function lvNovo(b,modo,v){ const P=lvPag(b), p0=lvPct(b), pag0=lvPagAtual(b);
 function lvMarcaHoje(b){ const t=TODAY(); let mud=false; for(const i of itensDoDia(t)){ if(i.virt||isDone(i,t)) continue; const x=lvDoItem(i); if(x&&x.id===b.id){ const it=getT(i.id); if(!it) continue; if(isRep(it)){ it.feitos=it.feitos||{}; it.feitos[t]=true; } else it.feito=true; mud=true; } } if(mud) save('tarefas'); }
 function lvFim(b){ const y=lvAno(), meta=+(S.livros.meta||{})[y]||0, n=lvLidosAno(y).length;
   festa({nivel:'grande',emoji:'📚',tit:'Livro terminado!',sub:`${b.titulo}`+(meta?` · ${n} de ${meta} na sua meta de ${y}`:''),barra:meta?Math.min(100,n/meta*100):null});
-  setTimeout(()=>openSheet(`${sheetHead('E aí, o que achou?',esc(b.titulo))}<div class="stack">${lvEstrelas(+b.nota||0,b.id)}<form data-f="lvResenha" data-id="${b.id}" class="stack"><textarea name="resenha" id="lvR" rows="4" placeholder="Uma frase, o que ficou, pra quem você indicaria…">${esc(b.resenha||'')}</textarea><button class="btn pri">Guardar na estante</button></form></div>`),1600); }
+  setTimeout(()=>openSheet(`${sheetHead('E aí, o que achou?',esc(b.titulo))}<div class="stack">${lvEstrelas(+b.nota||0,b.id)}<form data-f="lvResenha" data-id="${b.id}" class="stack"><textarea name="resenha" id="lvR" rows="4" placeholder="Uma frase, o que ficou, pra quem você indicaria…">${esc(b.resenha||'')}</textarea><button class="btn pri">Guardar na estante</button></form><button class="btn ghost" data-a="lvResumoEd" data-id="${b.id}">📝 Escrever o resumo da história</button></div>`),1600); }
 function lerDepois(id,dia){ if(UI.lvSemPerg||dia!==TODAY()||String(id).includes(':')) return; const i=getT(id); const b=lvDoItem(i); if(!b) return; setTimeout(()=>{ if($('#sheet').hidden) openSheet(lvLerHtml(b,'Leitura feita ✅'),{meio:1}); },650); }
 
 /* ================= arrastar pra reordenar (Hoje) ================= */
@@ -3210,6 +3235,8 @@ const ACT={
  lvPags:d=>{const b=S.livros.items.find(x=>x.id===d.id);if(!b)return;openSheet(`${sheetHead('Quantas páginas tem?',esc(b.titulo))}<form data-f="lvPags" data-id="${b.id}" class="stack"><input type="number" inputmode="numeric" min="1" name="n" id="lvPN" placeholder="Ex.: 320" required><p class="tiny muted" style="margin:0">O total do livro inteiro, que aparece na página dele na Amazon. Com isso, o app transforma a % do Kindle em páginas lidas.</p><button class="btn pri">Salvar</button></form>`,{meio:1})},
  lvLerTroca:d=>{const b=S.livros.items.find(x=>x.id===d.id);if(b)openSheet(lvLerHtml(b,d.i||''),{meio:1})},
  lvTab:d=>{UI.lvTab=d.t;render()},
+ lvResumoEd:d=>{const b=S.livros.items.find(x=>x.id===d.id);if(b)openSheet(lvResumoForm(b))},
+ lvResumoMais:()=>{const e=$('#lvRT');if(e){e.classList.remove('clamp');document.querySelector('[data-a=lvResumoMais]')?.remove();}},
  lvSesNota:d=>{const b=S.livros.items.find(x=>x.id===d.id), s=b&&(b.sessoes||[])[+d.k]; if(!s) return; openSheet(`${sheetHead('Anotação',`${esc(b.titulo)} · ${fmtDs(s.data)}${s.modo==='pct'?` · ${Math.round(s.ate)}%`:` · até a pág ${s.ate}`}`)}<form data-f="lvSesNota" data-id="${b.id}" data-k="${d.k}" class="stack"><textarea name="nota" id="lvSN" rows="6" autofocus placeholder="O que você entendeu, uma frase que marcou, o que pensou dessa parte…">${esc(s.nota||'')}</textarea><div class="row between"><button class="btn pri">Salvar</button><button type="button" class="btn ghost" data-a="lvVer" data-id="${b.id}">Voltar pro livro</button></div></form>`); },
  lvSub:d=>{UI.lvSub=d.s;if(d.f)UI.lvFiltro=d.f;render();window.scrollTo(0,0)},
  lvFiltro:d=>{UI.lvFiltro=d.f;render()},
@@ -3482,6 +3509,8 @@ const FORMS={
    const lv=o.livro||'*', b=lv==='*'?lvAtual():S.livros.items.find(x=>x.id===lv); if(b&&b.status==='quero'){ b.status='lendo'; b.inicio=TODAY(); save('livros'); }
    S.tarefas.items.push({id:uid(),titulo:'Leitura',tipo:'habito',rep,dias,data:TODAY(),hora:'',dur:30,etiqueta:'',periodo:['manha','tarde','noite'].includes(o.periodo)?o.periodo:'',minimo:String(o.minimo||'').trim(),nota:'',prioridade:'',local:'',link:'',obs:'',passos:[],livro:lv,feitos:{},criado:Date.now()});
    save('tarefas'); closeSheet(); go('hoje'); toast('Leitura no seu dia 📖'); },
+ lvResumo:(o,f)=>{const b=S.livros.items.find(x=>x.id===f.dataset.id);if(!b)return;const r={historia:String(o.historia||'').trim(),personagens:String(o.personagens||'').trim(),final:String(o.final||'').trim(),frases:String(o.frases||'').trim()};
+   if(Object.values(r).some(Boolean)){ b.resumo={...r,editado:TODAY()}; } else delete b.resumo; save('livros'); openSheet(lvVerHtml(b)); render(); toast('Resumo guardado 📝')},
  lvResenha:(o,f)=>{const b=S.livros.items.find(x=>x.id===f.dataset.id);if(!b)return;b.resenha=String(o.resenha||'').trim();save('livros');closeSheet();render();toast('Guardado na estante 📚')},
  lvMeta:o=>{const n=Math.round(+o.outro||+o.n||0);if(!n)return;S.livros.meta=S.livros.meta||{};S.livros.meta[lvAno()]=n;save('livros');closeSheet();render();toast(`Meta: ${n} livros em ${lvAno()} 📚`)},
  item:(o,f)=>{const id=f.dataset.id; const tipo=o.tipo; let rep=o.rep||'nao'; if(tipo==='habito'&&rep==='nao') rep='diario';
