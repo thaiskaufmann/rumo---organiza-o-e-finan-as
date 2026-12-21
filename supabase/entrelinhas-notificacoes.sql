@@ -102,13 +102,18 @@ begin
     end if;
   elsif k like 'p:%:' || eu then
     b := split_part(k, ':', 2);
-    if coalesce(a->>'fim', '') = '' and coalesce(n->>'fim', '') <> '' and el_quer(c, o, 'fim') then
+    if coalesce(a->>'fim', '') = '' and coalesce(n->>'fim', '') <> '' and el_quer(c, o, 'fim')
+       and (select d.v->>'so' from el_docs d where d.clube = c and d.k = 'b:' || b) is null then
       return el_avisar(c, o, null, nome || ' terminou ' || el_titulo(c, b),
         case when jsonb_typeof(n->'op') = 'object' then 'A opinião dela já está lá, trancada até você dar a sua.'
              else 'Agora ela está esperando você chegar no fim.' end, null);
     end if;
   elsif k like 'b:%' then
-    if n->>'st' = 'lendo' and coalesce(a->>'st', '') <> 'lendo' and el_quer(c, o, 'novo') then
+    -- a outra entrou numa leitura que era só de uma
+    if a is not null and a->>'so' is not null and n->>'so' is null and el_quer(c, o, 'novo') then
+      return el_avisar(c, o, null, nome || ' entrou na sua leitura', coalesce(n->>'t', 'O livro') || ' agora é de vocês duas. A conversa já está aberta.', null);
+    end if;
+    if n->>'so' is null and n->>'st' = 'lendo' and coalesce(a->>'st', '') <> 'lendo' and el_quer(c, o, 'novo') then
       return el_avisar(c, o, null, nome || ' começou ' || coalesce(n->>'t', 'um livro novo'), 'É a próxima leitura de vocês. Boa leitura!', null);
     end if;
   elsif k = 'clube' then
@@ -184,6 +189,7 @@ begin
       select b.v as bv, p.v as pv into lb from el_docs b
         join el_docs p on p.clube = b.clube and p.k = 'p:' || (b.v->>'id') || ':' || r.u
         where b.clube = r.clube and b.k like 'b:%' and b.v->>'st' = 'lendo' and coalesce(p.v->>'fim', '') = ''
+          and (b.v->>'so' is null or (b.v->>'so')::int = r.u)
         order by (b.v->>'o')::bigint desc nulls last limit 1;
       if found then
         select max((e->>'d')::date) into ult from jsonb_array_elements(coalesce(ud->'log', '[]')) e;
