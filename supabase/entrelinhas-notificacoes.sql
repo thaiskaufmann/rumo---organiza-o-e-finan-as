@@ -103,7 +103,7 @@ begin
   elsif k like 'p:%:' || eu then
     b := split_part(k, ':', 2);
     if coalesce(a->>'fim', '') = '' and coalesce(n->>'fim', '') <> '' and el_quer(c, o, 'fim')
-       and (select v->>'so' from el_docs where clube = c and k = 'b:' || b) is null then
+       and (select d.v->>'so' from el_docs d where d.clube = c and d.k = 'b:' || b) is null then
       return el_avisar(c, o, null, nome || ' terminou ' || el_titulo(c, b),
         case when jsonb_typeof(n->'op') = 'object' then 'A opinião dela já está lá, trancada até você dar a sua.'
              else 'Agora ela está esperando você chegar no fim.' end, null);
