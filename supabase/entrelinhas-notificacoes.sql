@@ -76,6 +76,32 @@ begin
 exception when others then null;
 end $$;
 
+-- junta duas versões do mesmo comentário: ninguém perde resposta nem reação da outra
+create or replace function public.el_rx(v jsonb, n jsonb, eu int) returns jsonb
+language sql immutable as $$
+  select (coalesce(n, '{}'::jsonb) - (1 - eu)::text)
+    || case when coalesce(v, '{}'::jsonb) ? (1 - eu)::text then jsonb_build_object((1 - eu)::text, v -> ((1 - eu)::text)) else '{}'::jsonb end
+$$;
+create or replace function public.el_junta_com(v jsonb, n jsonb, eu int) returns jsonb
+language plpgsql immutable as $$
+declare vrx jsonb; res jsonb := '[]'; e jsonb; ne jsonb; chave text; vistos text[] := '{}';
+begin
+  if v is null or jsonb_typeof(n) <> 'object' then return n; end if;
+  vrx := coalesce(v->'rx', (select jsonb_object_agg(x, '❤️') from jsonb_array_elements_text(coalesce(v->'l', '[]')) x), '{}');
+  n := jsonb_set(n - 'l', '{rx}', el_rx(vrx, n->'rx', eu));
+  for e in select * from jsonb_array_elements(coalesce(v->'re', '[]')) loop
+    chave := (e->>'u') || ':' || (e->>'x'); ne := null;
+    select x into ne from jsonb_array_elements(coalesce(n->'re', '[]')) x where (x->>'u') || ':' || (x->>'x') = chave limit 1;
+    res := res || jsonb_build_array(case when ne is null then e else jsonb_set(ne, '{rx}', el_rx(e->'rx', ne->'rx', eu)) end);
+    vistos := vistos || chave;
+  end loop;
+  for e in select * from jsonb_array_elements(coalesce(n->'re', '[]')) loop
+    chave := (e->>'u') || ':' || (e->>'x');
+    if not chave = any(vistos) then res := res || jsonb_build_array(e); vistos := vistos || chave; end if;
+  end loop;
+  return jsonb_set(n, '{re}', res);
+end $$;
+
 -- o que a outra precisa saber, a partir do que mudou --------------------------
 create or replace function public.el_eventos(c uuid, eu int, k text, a jsonb, n jsonb) returns int
 language plpgsql set search_path = public as $$
@@ -92,11 +118,14 @@ begin
       return el_avisar(c, o, null, nome || ' comentou em ' || livro,
         el_pag(c, b, (n->>'pg')::numeric) || ': “' || el_corta(n->>'x', 140) || '”', null);
     end if;
+    if a is not null and (n->>'u')::int = o and coalesce(n->'rx'->>eu::text, '') <> '' and n->'rx'->>eu::text is distinct from a->'rx'->>eu::text and el_quer(c, o, 'com') then
+      return el_avisar(c, o, null, nome || ' reagiu ' || (n->'rx'->>eu::text) || ' ao seu comentário', '“' || el_corta(n->>'x', 140) || '”', null);
+    end if;
     if a is not null and jsonb_array_length(coalesce(n->'re', '[]')) > jsonb_array_length(coalesce(a->'re', '[]')) then
       r := n->'re'->-1;
       if (r->>'u')::int = eu and el_quer(c, o, 'com') then
         return el_avisar(c, o, null,
-          nome || case when (n->>'u')::int = o then ' respondeu você' else ' respondeu em ' || livro end,
+          nome || case when (n->>'u')::int = o or (r->>'para')::int = o then ' respondeu você' else ' respondeu em ' || livro end,
           '“' || el_corta(r->>'x', 140) || '”', null);
       end if;
     end if;
@@ -142,6 +171,9 @@ begin
       raise exception 'documento_invalido';
     end if;
     select v into velho from el_docs where clube = m.clube and k = d->>'k';
+    if d->>'k' like 'c:%' and velho is not null then
+      d := jsonb_set(d, '{v}', el_junta_com(velho, d->'v', m.u));
+    end if;
     begin
       q := q + el_eventos(m.clube, m.u, d->>'k', velho, d->'v');
     exception when others then null; -- um aviso com problema nunca impede de salvar
@@ -255,7 +287,7 @@ begin
   return true;
 end $$;
 
-revoke all on function public.el_nome(uuid, int), public.el_quer(uuid, int, text), public.el_titulo(uuid, text),
+revoke all on function public.el_rx(jsonb, jsonb, int), public.el_junta_com(jsonb, jsonb, int), public.el_nome(uuid, int), public.el_quer(uuid, int, text), public.el_titulo(uuid, text),
   public.el_pag(uuid, text, numeric), public.el_na(uuid, text, numeric), public.el_avisar(uuid, int, text, text, text, text), public.el_chamar(),
   public.el_eventos(uuid, int, text, jsonb, jsonb), public.el_lembretes(), public.el_chave(),
   public.el_inscrever(text, jsonb), public.el_desinscrever(text, text), public.el_teste(text) from public;
