@@ -175,6 +175,11 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .codi{text-align:center;text-transform:uppercase;font-size:28px!important;font-weight:700!important;letter-spacing:.12em;min-height:66px!important}.codg{font:800 26px/1 "Bricolage Grotesque",sans-serif;letter-spacing:.06em}
 .sel{min-height:44px;border:0;border-radius:10px;background:var(--sunk);color:var(--ink);font:600 16px Figtree,sans-serif;padding:6px 12px}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duas .card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;text-align:left;position:relative;color:inherit;font:inherit;width:100%;cursor:pointer}.duas .card>span:nth-child(2){display:flex;flex-direction:column;gap:2px}.duas .card>.mut{position:absolute;right:12px;top:18px}
+.rxp{display:inline-flex;align-items:center;gap:3px;background:var(--card);border:1px solid var(--line,#0001);border-radius:99px;padding:2px 8px;font-size:15px;margin-top:6px;width:max-content}.rxp b{font-size:12px;color:var(--mut);margin-left:2px}
+.cm>.rxp{margin:-6px 0 0}.re .rxp{display:flex;margin-top:6px}
+.ra{display:flex;gap:16px;margin-top:4px}.ra button{border:0;background:none;padding:4px 0;font:600 13px/1 inherit;color:var(--mut)}.ra .on{font-size:15px}
+.men{color:var(--p1,#7B4FB8)}.e1{font-size:18px;line-height:1}
+.emo{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.emo button{border:0;background:var(--sunk);border-radius:16px;font-size:28px;aspect-ratio:1;display:grid;place-items:center}.emo .on{background:var(--p0);box-shadow:0 0 0 3px var(--p0)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
@@ -209,7 +214,7 @@ const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()
 const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const uid=()=>Math.random().toString(36).slice(2,10);
-const I={inicio:'<path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/>',estante:'<path d="M4 4h4v16H4zM8 7h4v13H8zM13.500 6.500l3.800-1 3.400 13.500-3.800 1z"/>',conversa:'<path d="M20 11.500a8 8 0 0 1-11.600 7.100L4 20l1.400-4.200A8 8 0 1 1 20 11.500z"/>',metas:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',mais:'<path d="M12 5v14M5 12h14"/>',volta:'<path d="M15 5l-7 7 7 7"/>',vai:'<path d="M9 5l7 7-7 7"/>',lapis:'<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>',amei:'<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>',resp:'<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',lixo:'<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>',sorte:'<path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3.200-1.600 4.200-3.500M13 9.500C14 8 15 7 17 7h3M18 4.500L20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'};
+const I={inicio:'<path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500zM12 6.500V20"/>',estante:'<path d="M4 4h4v16H4zM8 7h4v13H8zM13.500 6.500l3.800-1 3.400 13.500-3.800 1z"/>',conversa:'<path d="M20 11.500a8 8 0 0 1-11.600 7.100L4 20l1.400-4.200A8 8 0 1 1 20 11.500z"/>',metas:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".8"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',mais:'<path d="M12 5v14M5 12h14"/>',volta:'<path d="M15 5l-7 7 7 7"/>',vai:'<path d="M9 5l7 7-7 7"/>',lapis:'<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>',emo:'<circle cx="12" cy="12" r="8.500"/><path d="M8.700 14a4 4 0 0 0 6.600 0M9.300 10h.01M14.700 10h.01"/>',amei:'<path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z"/>',resp:'<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>',lixo:'<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>',sorte:'<path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3.200-1.600 4.200-3.500M13 9.500C14 8 15 7 17 7h3M18 4.500L20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 /* ---------- exemplo inicial ---------- */
 /* ---------- dados do clube (Supabase do Rumo, tabelas próprias) ---------- */
@@ -233,11 +238,11 @@ function deDocs(M,me){const S=vazio();S.me=me;
   for(const k in M){const x=M[k];
     if(k.startsWith('p:')){const[,id,uu]=k.split(':'),b=bs[id],u=+uu;if(!b)continue;if(x.q)b.want.push(u);b.pg[u]=x.pg||0;b.fim[u]=x.fim||'';b.md[u]=x.md||'pag';b.rs[u]=x.rs||null;b.op[u]=x.op||null;b.ses.push(...(x.ses||[]))}
     else if(k.startsWith('c:')&&bs[x.b]){const{b:_,...cm}=x;bs[x.b].com.push(cm)}}
-  S.books=Object.values(bs).sort((a,z)=>(z.o||0)-(a.o||0));S.books.forEach(b=>{b.want.sort();b.ses.sort((a,z)=>a.d<z.d?-1:a.d>z.d?1:0)});
+  S.books=Object.values(bs).sort((a,z)=>(z.o||0)-(a.o||0));arruma(S);S.books.forEach(b=>{b.want.sort();b.ses.sort((a,z)=>a.d<z.d?-1:a.d>z.d?1:0)});
   return S}
 let S=vazio(),COD='',DUPLA='',BASE={},DESDE=null,pend=null,ocup=null,caiu=false;
 try{COD=localStorage.getItem(LC)||'';const c=JSON.parse(localStorage.getItem(LK)||'null');if(COD&&c&&c.s){S=c.s;BASE=c.b||{};DESDE=c.d||null;DUPLA=c.du||''}}catch(e){}
-S.nt??=[{},{}];S.mi??=[{},{}];
+S.nt??=[{},{}];S.mi??=[{},{}];arruma(S);
 const guardaAqui=()=>{try{localStorage.setItem(LK,JSON.stringify({s:S,b:BASE,d:DESDE,du:DUPLA}))}catch(e){}};
 const difs=()=>{const N=paraDocs(S),set=[],del=[];for(const k in N)if(cj(N[k])!==cj(BASE[k]))set.push({k,v:N[k]});for(const k in BASE)if(!(k in N))del.push(k);return{set,del}};
 const save=()=>{guardaAqui();if(!COD)return;clearTimeout(pend);pend=setTimeout(envia,600)};
@@ -251,7 +256,7 @@ async function puxa(){if(!COD||D.open||W.open||E.open||document.hidden)return;
   try{await envia();if(difs().set.length||difs().del.length)return;
     const r=await rpc('el_ler',{p_codigo:COD,p_desde:DESDE});if(pend||ocup||D.open||W.open)return;
     const M=paraDocs(S),ch=new Set(r.chaves);let mud=false;
-    for(const{k,v}of r.docs){if(cj(v)!==cj(M[k])){M[k]=v;mud=true}BASE[k]=v}
+    for(const{k,v}of r.docs){if(cj(v)!==cj(M[k])){M[k]=v;mud=true}BASE[k]=JSON.parse(JSON.stringify(v))}
     for(const k of Object.keys(M))if(!ch.has(k)&&k in BASE){delete M[k];delete BASE[k];mud=true}
     DESDE=new Date(Date.parse(r.agora)-5000).toISOString();
     if(mud){S=deDocs(M,S.me);old=null;draw()}else guardaAqui()}
@@ -283,10 +288,10 @@ Object.assign(I,{sino:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500
 const prog=b=>`<div class="in st">${(junta(b)?[S.me,ou()]:[b.so]).map(u=>`<div class="pr u${u}">${av(u,'s')}<div class="row bt sm"><b>${u===S.me?'Você':nm(u)}</b><span class="num">${onde(b,u)}</span></div><div class="bar"><i style="width:${pct(b,u)}%"></i></div></div>`).join('')}</div>`;
 const nada=(t,x,b='')=>`<div class="card st" style="align-items:center;text-align:center;padding:30px 20px"><h3>${t}</h3><p class="mut">${x}</p>${b}</div>`;
 const tranca=(b,pg)=>`<div class="lock">${ic('lock')}<span><b>Contém spoiler</b><br>Abre quando você chegar ${em(b,pg)}. Você está ${em(b,b.pg[S.me])}.</span></div>`;
-function com(b,c){const lk=c.l.includes(S.me);
+function com(b,c){const mx=c.rx?.[S.me];
   return`<article class="card cm u${c.u}"><div class="row">${av(c.u)}<div class="gr"><b>${nm(c.u)}</b><div class="mut sm">${quando(c.ts)}</div></div>${c.sp&&!fechado(b,c)?'<span class="sp1">Contém spoiler</span>':''}<span class="pg">${lbl(b,c.pg)}</span></div>
-  ${fechado(b,c)?tranca(b,c.pg):`<p>${esc(c.x)}</p>${c.re.map(r=>`<div class="re">${av(r.u,'s')}<span class="gr"><b>${nm(r.u)}</b><br>${esc(r.x)}</span></div>`).join('')}
-  <div class="act"><button class="${lk?'on':''}" data-a="like" data-b="${b.id}" data-c="${c.id}" aria-pressed="${lk}">${ic('amei')}${c.l.length?'Amei, '+c.l.length:'Amei'}</button><button data-a="resp" data-b="${b.id}" data-c="${c.id}">${ic('resp')}Responder</button>${c.u===S.me?`<button data-a="delc" data-b="${b.id}" data-c="${c.id}" aria-label="Apagar comentário">${ic('lixo')}</button>`:''}</div>`}</article>`}
+  ${fechado(b,c)?tranca(b,c.pg):`<p>${esc(c.x)}</p>${rxv(c.rx)}${c.re.map(r=>`<div class="re">${av(r.u,'s')}<span class="gr"><b>${nm(r.u)}</b><br>${r.para!=null?`<b class="men">@${esc(nm(r.para))}</b> `:''}${esc(r.x)}${rxv(r.rx)}<span class="ra"><button class="${r.rx?.[S.me]?'on':''}" data-a="reage" data-b="${b.id}" data-c="${c.id}" data-r="${r.id}">${r.rx?.[S.me]?r.rx[S.me]+' ':''}Reagir</button><button data-a="resp" data-b="${b.id}" data-c="${c.id}" data-r="${r.id}">Responder</button></span></span></div>`).join('')}
+  <div class="act"><button class="${mx?'on':''}" data-a="reage" data-b="${b.id}" data-c="${c.id}">${mx?`<span class="e1">${mx}</span>`:ic('emo')}Reagir</button><button data-a="resp" data-b="${b.id}" data-c="${c.id}">${ic('resp')}Responder</button>${c.u===S.me?`<button data-a="delc" data-b="${b.id}" data-c="${c.id}" aria-label="Apagar comentário">${ic('lixo')}</button>`:''}</div>`}</article>`}
 const cab=(t,d='',v='')=>`<header class="row">${v?`<button class="rb" data-a="ir" data-k="${v}" aria-label="Voltar">${ic('volta')}</button>`:''}<h1 class="gr">${t}</h1>${d}</header>`;
 const livrinho=(b,x='')=>`<button class="bk" data-a="livro" data-b="${b.id}"><span class="w">${capa(b)}${b.st==='ler'&&b.want.length?`<span class="duo">${b.want.map(u=>av(u,'s')).join('')}</span>`:b.st!=='ler'&&!junta(b)?`<span class="duo so">${av(b.so,'s')}</span>`:''}</span><b>${esc(b.t)}</b>${x}</button>`;
 const somaSem=u=>{const l=ymd(back(6));return S.log.filter(x=>x.u===u&&x.d>=l).reduce((a,x)=>a+x.n,0)};
@@ -454,7 +459,11 @@ function formLivro(b,so){
     x.st=s;if(!b){S.books.unshift(x);if(s!=='ler')x.want=x.so==null?[0,1]:[S.me];if(x.so!=null&&s!=='ler'){V='bib';BU=x.so}else{V='estante';F=s}}
     const fz=b&&s==='lido'&&era!=='lido';fecha();draw(!b);if(fz)festa(x);else diz(b?'Livro atualizado':'Livro na estante',1)},b?'Salvar':'Colocar na estante');prev()}
 function opina(b){st=b.op[S.me]?.s||0;jan('O que você achou?',`<p class="mut">${esc(b.t)}</p><div class="sp" id="sp">${estrelas()}</div><label>Sua opinião<textarea id="fx" placeholder="Uma frase, o que ficou, pra quem você indicaria">${esc(b.op[S.me]?.x)}</textarea></label>`,()=>{if(!st)return diz('Escolha uma nota primeiro');guarda();b.op[S.me]={s:st,x:val('fx')};T='op';if(V!=='livro')Vv=V;B=b.id;V='livro';fecha();draw(1);diz('Opinião guardada',1)})}
-const poe=(b,pg,x,sp)=>b.com.push({id:uid(),u:S.me,pg,x,sp,ts:Date.now(),l:[],re:[]});
+const poe=(b,pg,x,sp)=>b.com.push({id:uid(),u:S.me,pg,x,sp,ts:Date.now(),rx:{},re:[]});
+function hs(t){let h=0;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))|0;return(h>>>0).toString(36)}
+function arruma(S){S.books.forEach(b=>b.com.forEach(c=>{c.rx??={};if(c.l){c.l.forEach(u=>c.rx[u]??='❤️');delete c.l}c.re??=[];c.re.forEach(r=>{r.id??='r'+r.u+hs(r.x);r.rx??={}})}));return S}
+const EMO=['❤️','😂','😮','😢','🔥','👏'];
+const rxv=o=>{const v=Object.values(o||{}).filter(Boolean);return v.length?`<span class="rxp">${[...new Set(v)].join('')}${v.length>1?`<b>${v.length}</b>`:''}</span>`:''};
 /* ---------- terminou o livro ---------- */
 const W=$('#fest');let fb=null;
 const calmo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -523,8 +532,10 @@ const A={
   acabei(){$('#fg').value=modo(FB)==='pct'?100:FB.p;conta();onOk()},
   coment(d){const b=FB=bk(d.b);jan('Comentar',`${topo(b)}${campo(b,'Sobre qual parte?',b.pg[S.me])}<label>Comentário<textarea id="fx" required placeholder="O que essa parte te fez pensar?"></textarea></label>${chave()}`,()=>{if(!val('fx'))return;guarda();poe(b,pos(b),val('fx'),$('#sp0').checked);CB=b.id;fecha();draw();diz('Comentário publicado',1)},'Publicar')},
   nota1(d){const s=bk(d.b).ses.find(x=>x.id===d.c);jan('O que ficou dessa parte?',`<label>Sua anotação<textarea id="fx" style="min-height:150px">${esc(s.x)}</textarea></label>`,()=>{guarda();s.x=val('fx');fecha();draw();diz('Diário atualizado',1)})},
-  resp(d){const c=bk(d.b).com.find(c=>c.id===d.c);jan('Responder',`<p class="mut">${nm(c.u)}: ${esc(c.x)}</p><label>Resposta<textarea id="fx" required></textarea></label>`,()=>{if(!val('fx'))return;guarda();c.re.push({u:S.me,x:val('fx')});fecha();draw();diz('Resposta enviada',1)},'Enviar')},
-  like(d){const c=bk(d.b).com.find(c=>c.id===d.c),i=c.l.indexOf(S.me);i<0?c.l.push(S.me):c.l.splice(i,1);draw()},
+  resp(d){const c=bk(d.b).com.find(c=>c.id===d.c),r=d.r?c.re.find(r=>r.id===d.r):null,a=r||c;jan(r?'Responder '+nm(r.u):'Responder',`<p class="mut">${nm(a.u)}: ${esc(a.x)}</p><label>Resposta<textarea id="fx" required></textarea></label>`,()=>{if(!val('fx'))return;guarda();const n={id:uid(),u:S.me,x:val('fx'),ts:Date.now(),rx:{}};if(r&&r.u!==S.me)n.para=r.u;c.re.push(n);fecha();draw();diz('Resposta enviada',1)},'Enviar')},
+  reage(d){const c=bk(d.b).com.find(c=>c.id===d.c),r=d.r?c.re.find(r=>r.id===d.r):c,mx=r.rx?.[S.me];
+    jan('Reagir',`<p class="mut" style="margin-bottom:14px">${nm(r.u)}: ${esc(r.x.length>90?r.x.slice(0,89)+'…':r.x)}</p><div class="emo">${EMO.map(e=>`<button class="${mx===e?'on':''}" data-a="poerx" data-b="${d.b}" data-c="${d.c}" data-r="${d.r||''}" data-e="${e}">${e}</button>`).join('')}</div>${mx?'<p class="mut sm" style="text-align:center;margin-top:12px">Toque de novo no seu emoji para tirar a reação.</p>':''}`)},
+  poerx(d){const c=bk(d.b).com.find(c=>c.id===d.c),r=d.r?c.re.find(r=>r.id===d.r):c;guarda();r.rx??={};r.rx[S.me]===d.e?delete r.rx[S.me]:r.rx[S.me]=d.e;fecha();draw()},
   delc(d){guarda();const b=bk(d.b);b.com=b.com.filter(c=>c.id!==d.c);draw();diz('Comentário apagado',1)},
   resumo(d){const b=FB=bk(d.b),r=b.rs[S.me]||{};jan('Resumo da história',`${topo(b)}<label>A história, com as suas palavras<textarea id="r1" style="min-height:140px" placeholder="Sobre o que é, o que acontece, o que mais te marcou">${esc(r.h)}</textarea></label><label>Personagens (um por linha)<textarea id="r2" placeholder="Bibiana - uma das irmãs">${esc(r.p)}</textarea></label><label>Como termina (fica escondido)<textarea id="r3">${esc(r.f)}</textarea></label><label>Frases que marcaram (uma por linha)<textarea id="r4">${esc(r.q)}</textarea></label>`,()=>{guarda();const o={h:val('r1'),p:val('r2'),f:val('r3'),q:val('r4'),pg:b.pg[S.me]};b.rs[S.me]=o.h||o.p||o.f||o.q?o:null;fecha();draw();diz('Resumo guardado',1)},'Salvar resumo')},
   quero(d){const b=bk(d.b),i=b.want.indexOf(S.me);i<0?b.want.push(S.me):b.want.splice(i,1);b.want.sort();draw()},
