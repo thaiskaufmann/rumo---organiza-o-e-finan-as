@@ -173,6 +173,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .cent{min-height:100%;display:grid;grid-template-rows:minmax(230px,1fr) auto}.cent .ceu{position:relative;background:linear-gradient(180deg,#2A1B4C,#8C4B7E 60%,#F0A0A2);color:#FFF3F6;overflow:hidden;display:grid;place-content:center;justify-items:center;gap:14px;padding:30px 20px 100px;text-align:center}.cent .ceu>svg.on2{position:absolute;left:0;bottom:-1px;width:100%;height:110px}.cent .ceu>:not(.on2){position:relative}
 .cent .nm{font:400 46px/1 "DM Serif Display",Georgia,serif}.cent .cx{padding:4px 22px 40px;width:100%;max-width:440px;margin:0 auto}.cent h2{font-size:26px;text-align:center}
 .codi{text-align:center;text-transform:uppercase;font-size:28px!important;font-weight:700!important;letter-spacing:.12em;min-height:66px!important}.codg{font:800 26px/1 "Bricolage Grotesque",sans-serif;letter-spacing:.06em}
+.sel{min-height:44px;border:0;border-radius:10px;background:var(--sunk);color:var(--ink);font:600 16px Figtree,sans-serif;padding:6px 12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
 </head>
@@ -216,16 +217,16 @@ const SBU='https://ekrpaspjjbdjmoxsblzq.supabase.co',SBK='sb_publishable_YESqYBt
 let sb=null;
 const rpc=async(f,a)=>{if(!window.supabase)throw new Error('sem_biblioteca');sb??=supabase.createClient(SBU,SBK,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'entrelinhas-auth'}});const{data,error}=await sb.rpc(f,a);if(error)throw error;return data};
 const cj=v=>v===null||typeof v!=='object'?JSON.stringify(v??null):Array.isArray(v)?'['+v.map(cj).join(',')+']':'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(v[k])).join(',')+'}';
-const vazio=()=>({me:0,pe:['',''],ft:['',''],sem:[100,100],meta:{},papo:null,pau:[],pas:[],dl:DES.map(t=>({id:uid(),t,b:''})),log:[],books:[]});
+const vazio=()=>({me:0,pe:['',''],ft:['',''],sem:[100,100],nt:[{},{}],meta:{},papo:null,pau:[],pas:[],dl:DES.map(t=>({id:uid(),t,b:''})),log:[],books:[]});
 function paraDocs(S){const o={};
-  [0,1].forEach(u=>o['u'+u]={n:S.pe[u]||'',ft:S.ft[u]||'',sem:S.sem[u]||100,log:S.log.filter(x=>x.u===u).map(({n,k,d})=>({n,k,d}))});
+  [0,1].forEach(u=>o['u'+u]={n:S.pe[u]||'',ft:S.ft[u]||'',sem:S.sem[u]||100,nt:S.nt?.[u]||{},log:S.log.filter(x=>x.u===u).map(({n,k,d})=>({n,k,d}))});
   o.clube={meta:S.meta,papo:S.papo,pau:S.pau,pas:S.pas,dl:S.dl};
   S.books.forEach(b=>{o['b:'+b.id]={id:b.id,t:b.t,a:b.a||'',p:b.p||0,m:b.m||0,img:b.img||'',st:b.st,o:b.o||0};
     [0,1].forEach(u=>o[`p:${b.id}:${u}`]={q:b.want.includes(u),pg:b.pg[u]||0,fim:b.fim[u]||'',md:b.md[u]||'pag',rs:b.rs[u]||null,op:b.op[u]||null,ses:b.ses.filter(s=>s.u===u)});
     b.com.forEach(c=>o['c:'+c.id]={...c,b:b.id})});
   return o}
 function deDocs(M,me){const S=vazio();S.me=me;
-  [0,1].forEach(u=>{const x=M['u'+u];if(x){S.pe[u]=x.n||'';S.ft[u]=x.ft||'';S.sem[u]=x.sem||100;(x.log||[]).forEach(l=>S.log.push({...l,u}))}});
+  [0,1].forEach(u=>{const x=M['u'+u];if(x){S.pe[u]=x.n||'';S.ft[u]=x.ft||'';S.sem[u]=x.sem||100;S.nt[u]=x.nt||{};(x.log||[]).forEach(l=>S.log.push({...l,u}))}});
   const c=M.clube;if(c)Object.assign(S,{meta:c.meta||{},papo:c.papo||null,pau:c.pau||[],pas:c.pas||[],dl:c.dl||S.dl});
   const bs={};for(const k in M)if(k.startsWith('b:')){const x=M[k];bs[x.id]={...x,want:[],pg:[0,0],fim:['',''],md:['pag','pag'],rs:[null,null],op:[null,null],ses:[],com:[]}}
   for(const k in M){const x=M[k];
@@ -235,6 +236,7 @@ function deDocs(M,me){const S=vazio();S.me=me;
   return S}
 let S=vazio(),COD='',DUPLA='',BASE={},DESDE=null,pend=null,ocup=null,caiu=false;
 try{COD=localStorage.getItem(LC)||'';const c=JSON.parse(localStorage.getItem(LK)||'null');if(COD&&c&&c.s){S=c.s;BASE=c.b||{};DESDE=c.d||null;DUPLA=c.du||''}}catch(e){}
+S.nt??=[{},{}];
 const guardaAqui=()=>{try{localStorage.setItem(LK,JSON.stringify({s:S,b:BASE,d:DESDE,du:DUPLA}))}catch(e){}};
 const difs=()=>{const N=paraDocs(S),set=[],del=[];for(const k in N)if(cj(N[k])!==cj(BASE[k]))set.push({k,v:N[k]});for(const k in BASE)if(!(k in N))del.push(k);return{set,del}};
 const save=()=>{guardaAqui();if(!COD)return;clearTimeout(pend);pend=setTimeout(envia,600)};
@@ -273,7 +275,7 @@ const est=n=>`<span class="stars" role="img" aria-label="${n} de 5 estrelas">${'
 const media=b=>{const o=b.op.filter(Boolean);return o.length?o.reduce((a,x)=>a+x.s,0)/o.length:0};
 const capa=b=>{const c=CAPAS[b.m%10];return`<span class="cv" style="--b:${c[0]};--t:${c[1]}">${b.img?`<img src="${esc(b.img)}" alt="">`:`<svg viewBox="0 0 120 180" aria-hidden="true"><g clip-path="url(#arco)"><path d="M0 60h120v120H0z" fill="url(#ceu${b.m%10})"/>${c[4]}</g><path d="M14 174V108a46 46 0 0 1 92 0v66z" fill="none" stroke="${c[1]}" stroke-width=".8" opacity=".6"/></svg><i>${esc(b.a)}</i><b class="${b.t.length>21?'lg':''}">${esc(b.t)}</b>`}</span>`};
 const LOGO='<svg class="logo" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#2A1B4C"/><g transform="translate(-16.800 -21.500) scale(1.280)"><path transform="rotate(-45 60 97)" d="M60 97V59a18 18 0 0 1 36 0v38z" fill="#F0688A"/><path transform="rotate(45 60 97)" d="M24 97V59a18 18 0 0 1 36 0v38z" fill="#B08AF0"/><path d="M60 97L85.500 71.500 60 46 34.500 71.500z" fill="#FFF3EA"/><path d="M60 97V46" stroke="#2A1B4C" stroke-width="2" opacity=".28"/><path d="M47 70l8-5M47 77l8-3M73 70l-8-5M73 77l-8-3" stroke="#2A1B4C" stroke-width="2.200" stroke-linecap="round" opacity=".42"/></g></svg>';
-Object.assign(I,{cal:'<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',perfil:'<circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/>',aspas:'<path d="M5 16.500c3 0 4.500-2 4.500-5V7H4.500v5h5M14 16.500c3 0 4.500-2 4.500-5V7h-5v5h5"/>',bandeira:'<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>',brilho:'<path d="M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM19 16.500v4M17 18.500h4"/>',menu:'<path d="M4 7h16M4 12h11M4 17h16"/>',gente:'<circle cx="9" cy="9" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M15.500 6a3.300 3.300 0 0 1 0 6.200M17.500 14.500c2.200.7 3.500 2.500 3.500 5"/>',foto:'<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',busca:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>'});
+Object.assign(I,{sino:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0"/>',cal:'<rect x="4" y="5.500" width="16" height="14.500" rx="3"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',perfil:'<circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.6-4 3.700-6 7.500-6s6.900 2 7.500 6"/>',aspas:'<path d="M5 16.500c3 0 4.500-2 4.500-5V7H4.500v5h5M14 16.500c3 0 4.500-2 4.500-5V7h-5v5h5"/>',bandeira:'<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>',brilho:'<path d="M12 4l1.900 5.100L19 11l-5.100 1.900L12 18l-1.900-5.100L5 11l5.100-1.900zM19 16.500v4M17 18.500h4"/>',menu:'<path d="M4 7h16M4 12h11M4 17h16"/>',gente:'<circle cx="9" cy="9" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M15.500 6a3.300 3.300 0 0 1 0 6.200M17.500 14.500c2.200.7 3.500 2.500 3.500 5"/>',foto:'<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>',busca:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>'});
 
 /* ---------- peças ---------- */
 const prog=b=>`<div class="in st">${[S.me,ou()].map(u=>`<div class="pr u${u}">${av(u,'s')}<div class="row bt sm"><b>${u===S.me?'Você':nm(u)}</b><span class="num">${onde(b,u)}</span></div><div class="bar"><i style="width:${pct(b,u)}%"></i></div></div>`).join('')}</div>`;
@@ -369,15 +371,38 @@ function perfil(){
   <div class="cols"><section class="card"><h2 style="margin-bottom:14px">Lendo agora</h2>${L.map(b=>`<button class="lin u${u}" data-a="livro" data-b="${b.id}" data-t="dia">${capa(b)}<span class="gr"><b>${esc(b.t)}</b><span class="row bt mut sm"><span>${onde(b,u)}</span><span>${kin(b,u)?'Kindle':'Livro físico'}</span></span><span class="bar" style="display:block;margin-top:7px"><i style="width:${pct(b,u)}%"></i></span></span></button>`).join('')||'<p class="mut">Nenhum livro aberto.</p>'}</section>
   <section class="card u${u}"><div class="row bt"><h2>Minha meta da semana</h2><button class="lnk" data-a="metasem" style="margin:-10px 0">Mudar</button></div><p class="num" style="margin:12px 0 8px"><b>${t}</b> de ${S.sem[u]} páginas</p><div class="bar"><i style="width:${Math.min(100,t/S.sem[u]*100)}%"></i></div></section></div>
   ${fav.length?`<section class="st"><h2>Meus cinco estrelas</h2><div class="fila">${fav.map(b=>livrinho(b)).join('')}</div></section>`:''}
-  <section class="card">${DUPLA?`<button class="lin" data-a="chamar"><span class="ico" style="height:46px;background:var(--s1);color:var(--p1)">${ic('gente')}</span><span class="gr"><b>Chamar minha dupla</b><br><span class="mut sm">Mandar o link e o código dela</span></span><span class="mut">${ic('vai')}</span></button>`:''}<div class="lin"><span class="ico" style="height:46px;background:var(--s0);color:var(--p0)">${ic('lock')}</span><span class="gr"><b>Meu código</b><br><span class="mut sm">Pra entrar em outro aparelho</span></span><b class="num">${fmt(COD)}</b></div></section>
+  <section class="card"><button class="lin" data-a="ir" data-k="notif"><span class="ico" style="height:46px;background:var(--s0);color:var(--p0)">${ic('sino')}</span><span class="gr"><b>Notificações</b><br><span class="mut sm">${PUSH.sub?'Ligadas neste celular':'Avisos e lembretes de leitura'}</span></span><span class="mut">${ic('vai')}</span></button>${DUPLA?`<button class="lin" data-a="chamar"><span class="ico" style="height:46px;background:var(--s1);color:var(--p1)">${ic('gente')}</span><span class="gr"><b>Chamar minha dupla</b><br><span class="mut sm">Mandar o link e o código dela</span></span><span class="mut">${ic('vai')}</span></button>`:''}<div class="lin"><span class="ico" style="height:46px;background:var(--s0);color:var(--p0)">${ic('lock')}</span><span class="gr"><b>Meu código</b><br><span class="mut sm">Pra entrar em outro aparelho</span></span><b class="num">${fmt(COD)}</b></div></section>
   <section class="st"><div class="row bt"><h2>Minhas frases</h2>${fr.length>2?'<button class="lnk" data-a="ir" data-k="frases">Ver todas</button>':''}</div>${fr.length?`<div class="pair">${fr.slice(0,2).map(frase).join('')}</div>`:'<div class="card"><p class="mut">As frases que você marcar no resumo dos livros aparecem aqui.</p></div>'}</section><button class="lnk" style="align-self:center;color:var(--mut)" data-a="sair">Sair deste aparelho</button>`}
 
 /* ---------- moldura ---------- */
-const TELAS={inicio,estante,conversa,livro,metas,papos,frases,perfil};
+/* ---------- notificações ---------- */
+const PUSH={sub:null,ok:false};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const naTela=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function swPronto(){if(!('serviceWorker' in navigator))return null;try{await navigator.serviceWorker.register('/entrelinhas/sw.js',{scope:'/entrelinhas/'});return await navigator.serviceWorker.ready}catch(e){return null}}
+async function confereAviso(){const r=await swPronto();PUSH.ok=!!(r&&r.pushManager);if(!PUSH.ok)return;try{PUSH.sub=await r.pushManager.getSubscription();if(PUSH.sub&&COD&&Notification.permission==='granted')rpc('el_inscrever',{p_codigo:COD,p_sub:PUSH.sub.toJSON()}).catch(()=>{})}catch(e){}if(V==='notif')draw()}
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.abrir?.includes('#conversa')){V='conversa';draw(1)}puxa()});
+const NT=()=>(S.nt[S.me]=S.nt[S.me]||{});
+function notif(){const n=NT(),on=k=>n[k]!==false,dias=+n.dias||3,hora=n.hora||'20:00';
+  const chave=(k,t,s)=>`<label class="chv" style="border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 0;background:none"><span class="gr"><b>${t}</b>${s?`<small>${s}</small>`:''}</span><input type="checkbox" data-nt="${k}" ${on(k)?'checked':''}><i></i></label>`;
+  const perm=('Notification' in window)?Notification.permission:'';
+  const estado=PUSH.sub&&perm==='granted'?`<div class="row"><span class="ico" style="height:46px;background:var(--gs);color:var(--good)">${ic('ok')}</span><span class="gr"><b>Ligadas neste celular</b><br><span class="mut sm">Os avisos chegam mesmo com o app fechado.</span></span></div><div class="row wr"><button class="btn g s gr" data-a="testeav">Mandar um teste</button><button class="btn l s gr" data-a="desligar">Desligar aqui</button></div>`
+    :ios&&!naTela?`<b>Primeiro, coloque na Tela de Início</b><p class="mut">No iPhone, as notificações só funcionam pelo app da Tela de Início. Toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o Entrelinhas por lá.</p>`
+    :!PUSH.ok?`<b>Esse navegador não recebe notificações</b><p class="mut">No iPhone, é preciso iOS 16.4 ou mais novo e abrir o Entrelinhas pela Tela de Início.</p>`
+    :perm==='denied'?`<b>Notificações bloqueadas</b><p class="mut">Libere em Ajustes do iPhone, Notificações, Entrelinhas. Depois volte aqui.</p>`
+    :`<b>Receber avisos no celular</b><p class="mut">Quando ${nm(ou())} comentar, terminar um livro ou marcar o papo, e pra te lembrar de ler.</p><button class="btn" data-a="ligar">Ligar notificações</button>`;
+  return cab('Notificações','','perfil')+`<section class="card st">${estado}</section>
+  <section class="st" style="gap:6px"><span class="sub" style="padding-left:4px">Quando ${nm(ou())}</span><div class="card" style="padding:0 16px">${chave('com','Comentar ou responder','Spoiler chega sem o texto').replace('border-top:1px solid var(--line)','border-top:0')}${chave('fim','Terminar um livro','E deixar a opinião')}${chave('papo','Marcar ou mudar o papo')}${chave('novo','Começar um livro novo')}</div></section>
+  <section class="st" style="gap:6px"><span class="sub" style="padding-left:4px">Pra me animar a ler</span><div class="card" style="padding:0 16px">${chave('parado','Se eu ficar sem ler','Com onde você parou').replace('border-top:1px solid var(--line)','border-top:0')}${chave('vespera','Na véspera do papo','Com quanto falta')}${chave('meta','Meta da semana','No domingo, se faltar pouco')}
+  <div class="row bt" style="border-top:1px solid var(--line);padding:12px 0;gap:10px"><b>Me lembrar depois de</b><div class="seg" style="flex:none">${[2,3,5].map(d=>`<button class="${d===dias?'on':''}" data-a="ntdias" data-n="${d}" style="padding:6px 12px">${d} dias</button>`).join('')}</div></div>
+  <label class="row bt" style="border-top:1px solid var(--line);padding:12px 0;font-weight:600;font-size:16px;color:var(--ink);flex-direction:row">Horário dos lembretes<select id="nth" class="sel">${Array.from({length:14},(_,i)=>p2(i+8)+':00').map(h=>`<option ${h===hora?'selected':''}>${h}</option>`).join('')}</select></label></div></section>
+  <p class="mut sm" style="padding:0 4px">No máximo um lembrete por dia, e nada entre 22h e 8h. Comentários chegam na hora.</p>`}
+const TELAS={inicio,estante,conversa,livro,metas,papos,frases,perfil,notif};
 function draw(top){
   $('#view').innerHTML='';const at=V==='livro'?Vv:V;
   const x=draw.x||{};document.querySelectorAll('[data-s]').forEach(e=>x[e.dataset.s]=e.scrollLeft);
-  $('#nav').innerHTML=`<h2>${LOGO}Entrelinhas</h2>`+[['inicio','Início'],['estante','Estante'],['conversa','Conversas'],['metas','Metas'],['perfil','Perfil']].map(([k,n])=>`<button class="${at===k||(k==='perfil'&&at==='frases')||(k==='inicio'&&at==='papos')?'on':''}" data-a="ir" data-k="${k}">${ic(k)}${n}</button>`).join('');
+  $('#nav').innerHTML=`<h2>${LOGO}Entrelinhas</h2>`+[['inicio','Início'],['estante','Estante'],['conversa','Conversas'],['metas','Metas'],['perfil','Perfil']].map(([k,n])=>`<button class="${at===k||(k==='perfil'&&(at==='frases'||at==='notif'))||(k==='inicio'&&at==='papos')?'on':''}" data-a="ir" data-k="${k}">${ic(k)}${n}</button>`).join('');
   $('#view').innerHTML=TELAS[V]();save();if(top)scrollTo(0,0)}
 /* ---------- janelas ---------- */
 const D=$('#dlg');let onOk=null,st=0,tt,FB=null,img=undefined;
@@ -453,6 +478,11 @@ const A={
   async criar(){$('#cb').disabled=true;$('#ce').textContent='Criando o clube...';try{const r=await rpc('el_criar',{});await carrega(r);entrar(2)}catch(x){erroEnt(x)}},
   chamar(){jan('Chamar minha dupla',`<p class="mut">Ela abre o link, coloca o código e já cai na conta dela. Sem e-mail e sem senha.</p><div class="in" style="text-align:center;background:var(--sunk);margin:16px 0"><div class="mut sm" style="margin-bottom:8px">Código dela</div><div class="codg">${fmt(DUPLA)}</div></div><button class="btn" style="width:100%" data-a="copia">Copiar convite</button>`)},
   async copia(){try{await navigator.clipboard.writeText(convite());fecha();diz('Convite copiado. É só colar no WhatsApp dela.')}catch(e){fecha();diz('Não consegui copiar. O código dela é '+fmt(DUPLA))}},
+  async ligar(){let p;try{p=await Notification.requestPermission()}catch(e){p='denied'}if(p!=='granted'){draw();return diz('Sem permissão, não dá pra avisar.')}
+    try{const r=await swPronto(),k=await rpc('el_chave',{});if(!k)throw 0;PUSH.sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)});await rpc('el_inscrever',{p_codigo:COD,p_sub:PUSH.sub.toJSON()});draw();await rpc('el_teste',{p_codigo:COD});diz('Pronto! Mandei um aviso de teste.')}catch(e){diz('Não consegui ligar agora. Tente de novo daqui a pouco.')}},
+  async testeav(){try{await rpc('el_teste',{p_codigo:COD});diz('Teste enviado. Chega em alguns segundos.')}catch(e){diz('Não consegui mandar agora.')}},
+  async desligar(){try{const s=PUSH.sub;PUSH.sub=null;draw();if(s){await rpc('el_desinscrever',{p_codigo:COD,p_endpoint:s.endpoint});await s.unsubscribe()}diz('Notificações desligadas neste celular')}catch(e){}},
+  ntdias(d){NT().dias=+d.n;draw()},
   sair(){jan('Sair deste aparelho?',`<p class="mut">Nada é apagado. Pra voltar, é só entrar de novo com o código <b>${fmt(COD)}</b>. Anota antes de sair.</p><div class="row" style="margin-top:18px"><button class="btn g gr" data-a="fecha">Cancelar</button><button class="btn gr" data-a="sairsim">Sair</button></div>`)},
   sairsim:()=>envia().finally(sair),
   rever(d){if(!W.open)old=null;festa(bk(d.b),1)},
@@ -503,6 +533,7 @@ const A={
 };
 document.addEventListener('click',e=>{if(e.target===D)return fecha();const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset)});
 D.addEventListener('submit',e=>{e.preventDefault();onOk&&onOk()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset?.nt){NT()[t.dataset.nt]=t.checked;save()}if(t.id==='nth'){NT().hora=t.value;save()}});
 D.addEventListener('close',()=>setTimeout(puxa,300));W.addEventListener('close',()=>setTimeout(puxa,300));
 D.addEventListener('input',e=>{const t=e.target;if(t.id==='fg')conta();if(t.id==='ft'||t.id==='fa')prev&&$('#cp')&&prev();
   if(t.name==='md'){const f=$('#fg'),b=FB;if(f.value)f.value=Math.round(t.value==='pct'?+f.value/b.p*100:+f.value*b.p/100);f.placeholder=Math.round(t.value==='pct'?b.pg[S.me]/b.p*100:b.pg[S.me]);$('#fl').textContent=perg(t.value,f.dataset.t);conta()}
@@ -510,7 +541,9 @@ D.addEventListener('input',e=>{const t=e.target;if(t.id==='fg')conta();if(t.id==
   if(t.name==='st')$('#fdw').hidden=t.value!=='lido';
   if(t.name==='mk'){const k=t.value==='pct';$('#fp').required=!k;$('#fpm').textContent=k?'Opcional no Kindle. Se colocar, o app converte % em página.':'O total do livro. Você coloca só uma vez.'}});
 D.addEventListener('change',async e=>{if(e.target.id==='fe'&&e.target.files[0])return fotoEu(e.target.files[0]);const f=e.target.id==='fi'&&e.target.files[0];if(!f)return;const m=$('#cm');m.hidden=false;try{const i=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.max(300/i.width,450/i.height);c.width=300;c.height=450;c.getContext('2d').drawImage(i,(300-i.width*s)/2,(450-i.height*s)/2,i.width*s,i.height*s);img=c.toDataURL('image/jpeg',.82);m.innerHTML='<button type="button" class="lnk" data-a="semfoto" style="padding:0">Tirar a capa</button>';prev()}catch(x){m.textContent='Não consegui abrir essa foto. Tente outra.'}});
+if(location.hash==='#conversa')V='conversa';
 if(COD){draw();puxa()}else{draw();entrar(1)}
+confereAviso();
 }
 </script>
 </body>
